@@ -28,17 +28,28 @@ See [docs/PRD.md](docs/PRD.md) for requirements.
 - `internal/` — hardware-independent packages, testable with `go test`
 - `scripts/` — build helpers and git hooks
 - `docs/adr/` — architecture decision records
+- `hardware/` — carrier PCB and enclosure (KiCad, CAD); separately licensed
 
 ## License
 
+RP-DSC uses a different license for each component:
+
+| Component | Files | License |
+| --- | --- | --- |
+| Firmware and software | everything outside `hardware/` | GPL-3.0-or-later ([LICENSE.md](LICENSE.md)) |
+| Hardware designs | `hardware/` | CERN-OHL-S-2.0 ([hardware/LICENSE.md](hardware/LICENSE.md)) |
+
 Copyright (C) 2026 Aaron Turner
 
-RP-DSC is free software: you can redistribute it and/or modify it under the
-terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version. See [LICENSE.md](LICENSE.md).
-
-As an additional permission under GPLv3 section 7, firmware builds may include
-the CYW43439 radio firmware under its own license; see
+**Firmware.** RP-DSC firmware is free software: you can redistribute it and/or
+modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option)
+any later version. As an additional permission under GPLv3 section 7, firmware
+builds may include the CYW43439 radio firmware under its own license; see
 [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md). Third-party notices that binary
 releases must carry are in [NOTICE.md](NOTICE.md).
+
+**Hardware.** The hardware designs are licensed under the CERN Open Hardware
+Licence Version 2 - Strongly Reciprocal. If you make products from them, keep
+the source location (https://github.com/synfinatic/rpdsc) visible on the case
+where practicable; see [hardware/README.md](hardware/README.md).

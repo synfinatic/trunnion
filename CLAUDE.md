@@ -112,9 +112,22 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
 
 ## Licensing
 
-RP-DSC is GPL-3.0-or-later (`LICENSE.md`). Only import code whose license is
-compatible with GPLv3, and that includes indirect dependencies and vendored or
-copied code.
+Two licenses, split by directory:
+
+- **Everything outside `hardware/`** (firmware, tools, docs) is GPL-3.0-or-later
+  (`LICENSE.md`).
+- **`hardware/`** (KiCad schematics and PCBs, enclosure CAD, BOMs) is
+  CERN-OHL-S-2.0 (`hardware/LICENSE.md`). Don't put firmware code there or
+  hardware design files elsewhere. KiCad symbols, footprints and 3D models pulled
+  into the design must allow use in CERN-OHL-S work (KiCad's own libraries do:
+  CC-BY-SA 4.0 with a design exception); check anything else and ask if unsure.
+  Hardware source files that hold text comments (e.g. the schematic title block,
+  OpenSCAD/CadQuery scripts) carry `SPDX-License-Identifier: CERN-OHL-S-2.0` and
+  the source location `https://github.com/synfinatic/rpdsc`; the PCB silkscreen
+  and enclosure show the source location (CERN-OHL-S section 4).
+
+For the firmware, only import code whose license is compatible with GPLv3, and
+that includes indirect dependencies and vendored or copied code.
 
 - **OK:** MIT, BSD-2/3-Clause, ISC, Apache-2.0, zlib, MPL-2.0, Unlicense/CC0,
   LGPL-2.1-or-later, LGPL-3.0, GPL-2.0-or-later, GPL-3.0.
@@ -132,7 +145,7 @@ copied code.
   section 7 permission in `LICENSE-EXCEPTION.md`, and binary releases must ship
   `NOTICE.md`. Any other blob needs the same check, and a new exception from the
   owner, before use. Keep `LICENSE.md` verbatim: never edit the GPL text.
-- **License tag on every source file.** Line 1 of each `.go` file is
+- **License tag on every firmware source file.** Line 1 of each `.go` file is
   `// SPDX-License-Identifier: GPL-3.0-or-later` followed by a blank line (so it
   is not read as the package doc). Scripts, `Makefile` and YAML put
   `# SPDX-License-Identifier: GPL-3.0-or-later` on line 1 (line 2 after a `#!`).
