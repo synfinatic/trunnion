@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Installed by "make hooks". Enforces Conventional Commits on the subject line.
+set -euo pipefail
+subject=$(head -1 "$1")
+re='^(feat|fix|test|refactor|perf|docs|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+if [[ "$subject" =~ ^(Merge|fixup!|squash!) ]] || [[ "$subject" =~ $re ]]; then
+  exit 0
+fi
+echo "Commit subject must follow Conventional Commits, e.g.:"
+echo "  feat(bbox): answer Q with both axis counts [F3]"
+echo "Got: $subject"
+exit 1

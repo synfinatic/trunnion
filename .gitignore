@@ -1,0 +1,8 @@
+/build/
+*.uf2
+*.elf
+*.hex
+*.bin
+.DS_Store
+.vscode/
+.idea/

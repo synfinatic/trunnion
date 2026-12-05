@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Installed by "make hooks". Blocks commits that fail format, vet, lint or tests.
+set -euo pipefail
+unformatted=$(gofmt -s -l $(git ls-files '*.go') 2>/dev/null || true)
+if [ -n "$unformatted" ]; then
+  echo "gofmt needed (run: make fmt):"; echo "$unformatted"; exit 1
+fi
+make --no-print-directory vet lint test

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - gosec
+    - revive
+    - gocritic
+    - errorlint
+    - misspell
+    - unconvert
+    - unparam
+    - nolintlint
+    - prealloc
+    - goheader
+  settings:
+    goheader:
+      template: "SPDX-License-Identifier: GPL-3.0-or-later"
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: error-return
+        - name: error-naming
+        - name: unused-parameter
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam, prealloc]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - github.com/synfinatic/rpdsc

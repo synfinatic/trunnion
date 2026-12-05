@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    name: Host checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -s -l .)" || { gofmt -s -l .; exit 1; }
+      - name: vet
+        run: make vet
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+          args: ./internal/...
+      - name: test
+        run: make test
+      - name: fuzz (smoke)
+        run: make fuzz FUZZTIME=15s
+
+  firmware:
+    name: Firmware build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Read TinyGo version
+        id: tinygo
+        run: echo "version=$(cat .tinygo-version)" >> "$GITHUB_OUTPUT"
+      - uses: acifani/setup-tinygo@v3
+        with:
+          tinygo-version: ${{ steps.tinygo.outputs.version }}
+      - name: build
+        run: make build
+      - name: size budget
+        run: make size
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rpdsc-uf2
+          path: |
+            build/rpdsc.uf2
+            LICENSE.md
+            LICENSE-EXCEPTION.md
+            NOTICE.md
