@@ -1,4 +1,4 @@
-# RP-DSC
+# Trunnion
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Pico 2 W (RP2350 + CYW43439).
 ```sh
 brew tap tinygo-org/tools && brew install tinygo   # macOS; version in .tinygo-version
 make hooks     # once per clone: pre-commit and commit-msg hooks
-make build     # -> build/rpdsc.uf2
+make build     # -> build/trunnion.uf2
 make flash     # hold BOOTSEL while plugging in the board
 make monitor   # USB serial console
 make test      # host-side unit tests, no hardware needed
@@ -24,7 +24,7 @@ See [docs/PRD.md](docs/PRD.md) for requirements.
 
 ## Layout
 
-- `cmd/rpdsc/` — firmware entry point (TinyGo only)
+- `cmd/trunnion/` — firmware entry point (TinyGo only)
 - `internal/` — hardware-independent packages, testable with `go test`
 - `scripts/` — build helpers and git hooks
 - `docs/adr/` — architecture decision records
@@ -32,7 +32,7 @@ See [docs/PRD.md](docs/PRD.md) for requirements.
 
 ## License
 
-RP-DSC uses a different license for each component:
+Trunnion uses a different license for each component:
 
 | Component | Files | License |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ RP-DSC uses a different license for each component:
 
 Copyright (C) 2026 Aaron Turner
 
-**Firmware.** RP-DSC firmware is free software: you can redistribute it and/or
+**Firmware.** Trunnion firmware is free software: you can redistribute it and/or
 modify it under the terms of the GNU General Public License as published by the
 Free Software Foundation, either version 3 of the License, or (at your option)
 any later version. As an additional permission under GPLv3 section 7, firmware
@@ -51,5 +51,5 @@ releases must carry are in [NOTICE.md](NOTICE.md).
 
 **Hardware.** The hardware designs are licensed under the CERN Open Hardware
 Licence Version 2 - Strongly Reciprocal. If you make products from them, keep
-the source location (https://github.com/synfinatic/rpdsc) visible on the case
+the source location (https://github.com/synfinatic/trunnion) visible on the case
 where practicable; see [hardware/README.md](hardware/README.md).

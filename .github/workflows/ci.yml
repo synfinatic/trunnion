@@ -51,9 +51,9 @@ jobs:
         run: make size
       - uses: actions/upload-artifact@v7
         with:
-          name: rpdsc-uf2
+          name: trunnion-uf2
           path: |
-            build/rpdsc.uf2
+            build/trunnion.uf2
             LICENSE.md
             LICENSE-EXCEPTION.md
             NOTICE.md

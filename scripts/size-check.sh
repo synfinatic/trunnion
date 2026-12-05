@@ -4,7 +4,7 @@
 # Usage: size-check.sh <target> <flash-budget-bytes> <ram-budget-bytes>
 set -euo pipefail
 target="$1" flash_max="$2" ram_max="$3"
-out=$(tinygo build -target="$target" -size short -o /dev/null ./cmd/rpdsc)
+out=$(tinygo build -target="$target" -size short -o /dev/null ./cmd/trunnion)
 echo "$out"
 # Last line looks like: "  code    data     bss |   flash     ram" values
 read -r _ _ _ _ flash ram < <(echo "$out" | tail -1)

@@ -1,6 +1,6 @@
 # Third-party notices
 
-RP-DSC firmware images (`.uf2` files) include third-party components under
+Trunnion firmware images (`.uf2` files) include third-party components under
 their own licenses. Source dependencies and their licenses are listed in
 `go.mod`; this file reproduces the notices that binary distributions require.
 
@@ -12,7 +12,7 @@ Pico 2 W, embedded by `github.com/soypat/cyw43439`.
 Copyright (c) Infineon Technologies AG, or an affiliate of Infineon
 Technologies AG (formerly Cypress Semiconductor Corporation).
 
-Combined with RP-DSC under the additional permission in
+Combined with Trunnion under the additional permission in
 [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 
 ```text

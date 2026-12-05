@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-RP-DSC: open-source digital setting circles firmware for the Raspberry Pi Pico 2 W
+Trunnion: open-source digital setting circles firmware for the Raspberry Pi Pico 2 W
 (RP2350 + CYW43439), written in Go and built with TinyGo. Phase 1 is a WiFi encoder
 gateway: two quadrature encoders → BBox/Tangent protocol over TCP → SkySafari.
 
@@ -35,7 +35,7 @@ user's explicit OK for that specific change.
   use fakes for those interfaces.
 - Files that need TinyGo-only packages carry `//go:build tinygo` (or a target tag)
   so `go test ./...` and `go vet ./...` stay green on the host.
-- `cmd/rpdsc/` only wires things together; it holds no logic worth testing.
+- `cmd/trunnion/` only wires things together; it holds no logic worth testing.
 - Encoder counting is done in PIO (F1), never in interrupts or polling. Every
   protocol reads the same position snapshot; new protocols are plug-ins that
   don't touch the counting path.
@@ -49,7 +49,7 @@ make test      # go test -race ./internal/...  (the TDD loop; run constantly)
 make check     # vet + lint + test (same as the pre-commit hook)
 make fuzz      # run every Fuzz* target for FUZZTIME (default 10s)
 make fmt       # gofmt -s -w .
-make build     # tinygo build -target=pico2-w -> build/rpdsc.uf2
+make build     # tinygo build -target=pico2-w -> build/trunnion.uf2
 make size      # fail if flash/RAM exceed FLASH_BUDGET / RAM_BUDGET
 make allocs    # list heap allocations in our packages
 make flash     # flash a board held in BOOTSEL
@@ -100,7 +100,7 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
 
 ## Go / TinyGo constraints
 
-- Module: `github.com/synfinatic/rpdsc`. TinyGo is pinned in `.tinygo-version`
+- Module: `github.com/synfinatic/trunnion`. TinyGo is pinned in `.tinygo-version`
   (0.45.0, supports Go 1.26–1.27). The `go` line in `go.mod` must stay in that
   range; don't bump it to match the host Go. Upgrade TinyGo deliberately: update
   `.tinygo-version`, `go.mod` and the ADR together.
@@ -123,7 +123,7 @@ Two licenses, split by directory:
   CC-BY-SA 4.0 with a design exception); check anything else and ask if unsure.
   Hardware source files that hold text comments (e.g. the schematic title block,
   OpenSCAD/CadQuery scripts) carry `SPDX-License-Identifier: CERN-OHL-S-2.0` and
-  the source location `https://github.com/synfinatic/rpdsc`; the PCB silkscreen
+  the source location `https://github.com/synfinatic/trunnion`; the PCB silkscreen
   and enclosure show the source location (CERN-OHL-S section 4).
 
 For the firmware, only import code whose license is compatible with GPLv3, and

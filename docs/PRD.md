@@ -1,10 +1,10 @@
-# RP-DSC — Product Requirements Document
+# Trunnion — Product Requirements Document
 
 Dec 3, 2026 · @Aaron · Status: Draft v0.1
 
 ## Overview and goals
 
-RP-DSC is an open-source digital setting circles (DSC) system built on the Raspberry Pi Pico 2 W. Phase 1 is a Nexus-II-class WiFi encoder gateway: it reads two quadrature encoders and serves counts to SkySafari and similar apps. Later phases add an eyepiece push-to display and plate-solver integration on the same core.
+Trunnion is an open-source digital setting circles (DSC) system built on the Raspberry Pi Pico 2 W. Phase 1 is a Nexus-II-class WiFi encoder gateway: it reads two quadrature encoders and serves counts to SkySafari and similar apps. Later phases add an eyepiece push-to display and plate-solver integration on the same core.
 
 **Problem.** Commercial DSC gateways cost far more than the parts inside them. Phones at the eyepiece hurt dark adaptation. Previous DIY builds (Arduino, ESP8266) worked but were imperfect.
 
@@ -33,15 +33,15 @@ Near-zenith use matters: alt-az DSC alignment is weakest there, and it is where 
 
 ## Phased roadmap
 
-RP-DSC ships in four steps on one board. Phase 1.5 is new: it moves the alignment model onto the device, which Phase 2's display cannot work without.
+Trunnion ships in four steps on one board. Phase 1.5 is new: it moves the alignment model onto the device, which Phase 2's display cannot work without.
 
-&#91;embedded content: RP-DSC roadmap · 4 phases, 3 gates\]
+&#91;embedded content: Trunnion roadmap · 4 phases, 3 gates\]
 
 Only Phase 2 adds hardware, and it plugs into the accessory port that Phase 1 already provides.
 
 ## Phase 1 functional requirements
 
-Phase 1 ships when SkySafari pushes to targets through RP-DSC as well as through a commercial BBox gateway. Priority: **P0** = required to ship Phase 1, **P1** = Phase 1 if cheap, **P2** = designed for, built later.
+Phase 1 ships when SkySafari pushes to targets through Trunnion as well as through a commercial BBox gateway. Priority: **P0** = required to ship Phase 1, **P1** = Phase 1 if cheap, **P2** = designed for, built later.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Every target below is measurable on the bench. Values marked *estimate* are engi
 | N9 | Phase 1 BOM | < $30 for board, connectors, PCB share and enclosure (*estimate*); Pico 2 W lists at $7 | BOM spreadsheet |
 | N10 | Reliability | Survive WiFi client drop and reconnect with no count loss or reboot | Toggle phone WiFi 50 times |
 
-**Accuracy note.** Encoder resolution is not the accuracy bottleneck. Real DSC pointing error comes from mount non-perpendicularity, level, encoder coupling slop, and the alignment model. That error is typically far larger than 32 arcsec (*inference, not measured on this scope*). Phase 1 owns count integrity; pointing accuracy is owned by whoever runs the alignment model — SkySafari in Phase 1, RP-DSC in Phase 2.
+**Accuracy note.** Encoder resolution is not the accuracy bottleneck. Real DSC pointing error comes from mount non-perpendicularity, level, encoder coupling slop, and the alignment model. That error is typically far larger than 32 arcsec (*inference, not measured on this scope*). Phase 1 owns count integrity; pointing accuracy is owned by whoever runs the alignment model — SkySafari in Phase 1, Trunnion in Phase 2.
 
 ## Hardware architecture
 
@@ -101,7 +101,7 @@ Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input prot
 
 Counting lives entirely in PIO, and every protocol reads the same snapshot, so later phases add consumers without touching the counting path.
 
-&#91;embedded content: RP-DSC firmware architecture · Phase 1 core and later consumers\]
+&#91;embedded content: Trunnion firmware architecture · Phase 1 core and later consumers\]
 
 - **Core split.** PIO counts without the CPU, so a single core running WiFi, the TCP/IP stack and the protocol servers cannot lose counts. Moving the alignment engine to the second core is optional and depends on TinyGo's multicore support (unverified).
 - **Protocol plug-ins.** Each server implements one interface (parse bytes, read snapshot, reply). BBox ships in Phase 1; Alpaca (Phase 1.5) and the accessory link are added the same way. Alpaca has no raw-encoder mode, so BBox stays for SkySafari-side alignment.
@@ -110,13 +110,13 @@ Counting lives entirely in PIO, and every protocol reads the same snapshot, so l
 
 ## Open decisions and challenged assumptions
 
-The most important finding: an eyepiece push-to display forces RP-DSC to own the alignment model. In BBox mode SkySafari only polls raw counts and never tells the device what the target is — users have asked SkySafari for a BBox GoTo command and it does not exist. So Phase 2 is not "a gateway plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
+The most important finding: an eyepiece push-to display forces Trunnion to own the alignment model. In BBox mode SkySafari only polls raw counts and never tells the device what the target is — users have asked SkySafari for a BBox GoTo command and it does not exist. So Phase 2 is not "a gateway plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 
 ### Challenged assumptions
 
 - **"40K after quadrature."** DSC vendors usually quote "10,000-step" encoders as counts *after* x4 decoding (2,500 lines). If so, the scope gives 10,000 counts/rev, not 40,000 (*inference — not verified for this scope*). Check: rotate the azimuth one full turn and read the count. It changes N3 from 32 arcsec to 2.2 arcmin, still adequate for DSC use.
 - **"Gateway first validates the core."** True for counting, WiFi and protocol. It does not validate the hard part of Phase 2: alignment math, time and location, and target handling. Plan an Alpaca + alignment firmware milestone (Phase 1.5) on the same hardware before building any display.
-- **"SkySafari picks the target, the OLED shows the way."** This works only if SkySafari connects as a GoTo-capable mount (ASCOM Alpaca in SkySafari 7+) and sends a GoTo. In that mode SkySafari stops doing its own alignment, so both must agree on one model — RP-DSC's.
+- **"SkySafari picks the target, the OLED shows the way."** This works only if SkySafari connects as a GoTo-capable mount (ASCOM Alpaca in SkySafari 7+) and sends a GoTo. In that mode SkySafari stops doing its own alignment, so both must agree on one model — Trunnion's.
 
 ### Decisions
 
@@ -139,7 +139,7 @@ The biggest risk is scope creep from Phase 2 into Phase 1; the accessory port ex
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
 | SkySafari Basic Encoder misbehaves on port 4030 | Medium | Low | Configurable port (F4); test 4030 and an alternate |
-| Phone drops the RP-DSC AP because it has no internet | Medium | Medium | Document the phone setting; station mode (F6) as alternative |
+| Phone drops the Trunnion AP because it has no internet | Medium | Medium | Document the phone setting; station mode (F6) as alternative |
 | Encoder noise on long cables gives phantom counts | Low | High | RC + Schmitt inputs; N1 test with the real harness |
 | A2-stepping boards and E9 leakage | Low | Low | Driven inputs; no internal pull-downs; prefer A4 boards |
 | Alignment math in Phase 1.5 is harder than expected | Medium | High | Port a known two-star alt-az method; test against SkySafari on the same counts |

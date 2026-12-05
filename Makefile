@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 TARGET         ?= pico2-w
 BUILD          := build
-BIN            := $(BUILD)/rpdsc.uf2
+BIN            := $(BUILD)/trunnion.uf2
 SRCS           := $(shell find . -name '*.go' -not -path './$(BUILD)/*')
 TINYGO_VERSION := $(shell cat .tinygo-version)
 FUZZTIME       ?= 10s
@@ -43,17 +43,17 @@ build: tinygo-check $(BIN) ## Build firmware UF2
 
 $(BIN): $(SRCS) go.mod
 	@mkdir -p $(BUILD)
-	tinygo build -target=$(TARGET) -o $@ ./cmd/rpdsc
+	tinygo build -target=$(TARGET) -o $@ ./cmd/trunnion
 
 size: tinygo-check ## Fail if firmware exceeds FLASH_BUDGET / RAM_BUDGET
 	./scripts/size-check.sh $(TARGET) $(FLASH_BUDGET) $(RAM_BUDGET)
 
 allocs: tinygo-check ## Report heap allocations in our packages
 	tinygo build -target=$(TARGET) -o /dev/null \
-	  -print-allocs='github.com/synfinatic/rpdsc/.*' ./cmd/rpdsc
+	  -print-allocs='github.com/synfinatic/trunnion/.*' ./cmd/trunnion
 
 flash: tinygo-check ## Build and flash a board held in BOOTSEL mode
-	tinygo flash -target=$(TARGET) ./cmd/rpdsc
+	tinygo flash -target=$(TARGET) ./cmd/trunnion
 
 monitor: ## Open the USB serial console
 	tinygo monitor -target=$(TARGET)

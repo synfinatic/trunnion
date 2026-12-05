@@ -1,6 +1,6 @@
-# RP-DSC hardware
+# Trunnion hardware
 
-Carrier PCB, enclosure and related design files for RP-DSC (KiCad, CAD, BOM).
+Carrier PCB, enclosure and related design files for Trunnion (KiCad, CAD, BOM).
 See the "Hardware architecture" section of [../docs/PRD.md](../docs/PRD.md).
 
 ## License
@@ -20,8 +20,8 @@ This source is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING
 OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE.
 Please see the CERN-OHL-S v2 for applicable conditions.
 
-Source location: https://github.com/synfinatic/rpdsc
+Source location: https://github.com/synfinatic/trunnion
 
 As per CERN-OHL-S v2 section 4, should you produce hardware based on this
 source, you must where practicable maintain the Source Location visible on the
-external case of the RP-DSC or other products you make using this source.
+external case of the Trunnion or other products you make using this source.

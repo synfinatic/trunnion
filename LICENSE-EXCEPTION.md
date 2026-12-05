@@ -2,7 +2,7 @@
 
 Copyright (C) 2026 Aaron Turner
 
-This file grants an additional permission for RP-DSC, which is otherwise
+This file grants an additional permission for Trunnion, which is otherwise
 licensed under the GNU General Public License version 3 or later (see
 [LICENSE.md](LICENSE.md)).
 
@@ -15,6 +15,6 @@ Corresponding Source for a non-source form of such a combination shall not
 include the source code for the parts of those firmware images.
 
 These firmware images run on the separate radio chip, not on the RP2350, and
-are embedded in RP-DSC firmware builds as data by the
+are embedded in Trunnion firmware builds as data by the
 `github.com/soypat/cyw43439` driver. Their own terms are reproduced in
 [NOTICE.md](NOTICE.md).
