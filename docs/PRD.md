@@ -2,38 +2,61 @@
 
 Dec 6, 2026 · @Aaron · Status: Draft v0.3
 
-**Changes in v0.3.** Records the hardware interaction spec (`_bmad-output/initiative-phase1-wifi-gateway/ux-hardware-interface/ux-hardware-interface.md`) and the pinout, ADR 0002 (`docs/adr/0002-pinout-pico2w-carrier.md`). These changes follow from them:
-- The physical UI becomes modular: optional handsets, each with its own MCU, talk to the core over a handset protocol.
-- Two identical USB-C serial accessory ports replace the single 4-pin port (F12). The board also has room for a third, unpopulated port (no socket or parts fitted), kept for a possible GoTo accessory.
-- GoTo moves from "never" to "deferred": a possible later accessory with its own MCU, drivers and motor power (D11).
+**Changes in v0.3.** Records the hardware interaction spec
+(`_bmad-output/initiative-phase1-wifi-gateway/ux-hardware-interface/ux-hardware-interface.md`) and
+the pinout, ADR 0002 (`docs/adr/0002-pinout-pico2w-carrier.md`). These changes follow from them:
+
+- The physical UI becomes modular: optional handsets, each with its own MCU, talk to the core over a
+  handset protocol.
+- Two identical USB-C serial accessory ports replace the single 4-pin port (F12). The board also has
+  room for a third, unpopulated port (no socket or parts fitted), kept for a possible GoTo
+  accessory.
+- GoTo moves from "never" to "deferred": a possible later accessory with its own MCU, drivers and
+  motor power (D11).
 - The eFinder connects over LX200 on an accessory port.
-- The GPS moves from the core to the handsets. Time and site become a core service that any connected source can set (F13, D6).
+- The GPS moves from the core to the handsets. Time and site become a core service that any
+  connected source can set (F13, D6).
 - A WiFi reset button is added (F18), with no power switch.
 - N6 covers only the core's own draw.
 - Bluetooth is deferred: WiFi and wired connections come first.
 - On-device lookup, filters, lists, sites and horizon masks are added for Phase 2 handsets.
 - D3, D4, D6 and D8 are decided. D10 (Phase 1.5 protocol) is added and decided: LX200 first.
 
-**Changes in v0.2.** Adds the multi-point alignment model (A1–A7), GPS (F13), refraction correction (F14), power bank keep-alive (F15), multiple telescope profiles (F16), the GPS module and I2C expansion header, and D6 decided as GPS. Aligns N4, N5, N6 and the Phase 1 acceptance tests with the bands set in the Phase 1 initiative PRD. Moves F10 to P0 and F6 (station mode) out of Phase 1. Drops firmware update over WiFi (OTA) in favour of USB flashing (F17). Adds D8 (pinout from a hardware interface inventory) and records that Alpaca-first was considered and rejected for Phase 1.
+**Changes in v0.2.** Adds the multi-point alignment model (A1–A7), GPS (F13), refraction correction
+(F14), power bank keep-alive (F15), multiple telescope profiles (F16), the GPS module and I2C
+expansion header, and D6 decided as GPS. Aligns N4, N5, N6 and the Phase 1 acceptance tests with the
+bands set in the Phase 1 initiative PRD. Moves F10 to P0 and F6 (station mode) out of Phase 1. Drops
+firmware update over WiFi (OTA) in favour of USB flashing (F17). Adds D8 (pinout from a hardware
+interface inventory) and records that Alpaca-first was considered and rejected for Phase 1.
 
 ## Overview and goals
 
-Trunnion is an open-source digital setting circles (DSC) system built on the Raspberry Pi Pico 2 W. Phase 1 is a Nexus-II-class WiFi encoder gateway: it reads two quadrature encoders and serves counts to SkySafari and similar apps. Later phases add an on-device alignment model, optional handsets (an eyepiece push-to display, a knob or keypad unit, or whatever the observer prefers) and plate-solver integration on the same core.
+Trunnion is an open-source digital setting circles (DSC) system built on the Raspberry Pi Pico 2 W.
+Phase 1 is a Nexus-II-class WiFi encoder gateway: it reads two quadrature encoders and serves counts
+to SkySafari and similar apps. Later phases add an on-device alignment model, optional handsets (an
+eyepiece push-to display, a knob or keypad unit, or whatever the observer prefers) and plate-solver
+integration on the same core.
 
-**Problem.** Commercial DSC gateways cost far more than the parts inside them. Phones at the eyepiece hurt dark adaptation. Previous DIY builds (Arduino, ESP8266) worked but were imperfect.
+**Problem.** Commercial DSC gateways cost far more than the parts inside them. Phones at the
+eyepiece hurt dark adaptation. Previous DIY builds (Arduino, ESP8266) worked but were imperfect.
 
 **Primary goals, in priority order:**
 
-1. **Accuracy** — zero lost encoder counts at any slew speed; pointing error limited by the mount and alignment, never by the electronics.
+1. **Accuracy** — zero lost encoder counts at any slew speed; pointing error limited by the mount
+   and alignment, never by the electronics.
 2. **Performance** — encoder-to-app latency below what a human can perceive at the eyepiece.
 3. **Ease of use** — power on, join WiFi, connect SkySafari; no laptop, no per-session configuration.
 4. **Low cost** — Phase 1 BOM well under the price of a commercial gateway.
 
-**Non-goals.** No IMUs: the 10K encoders already give zero-lag, drift-free position. No motor control, no GoTo drive, no equatorial-specific features in Phase 1. GoTo is deferred, not ruled out: if it comes, it comes as an accessory (D11).
+**Non-goals.** No IMUs: the 10K encoders already give zero-lag, drift-free position. No motor
+control, no GoTo drive, no equatorial-specific features in Phase 1. GoTo is deferred, not ruled out:
+if it comes, it comes as an accessory (D11).
 
 ## Users and use cases
 
-The reference user is a visual observer with a push-to Dobsonian already fitted with encoders. The reference scope is a StarMaster 12.5" ELT with two 10K encoders, observed mostly from moderate-to-high light pollution, often near the zenith.
+The reference user is a visual observer with a push-to Dobsonian already fitted with encoders. The
+reference scope is a StarMaster 12.5" ELT with two 10K encoders, observed mostly from
+moderate-to-high light pollution, often near the zenith.
 
 | # | Use case | Phase |
 | --- | --- | --- |
@@ -45,21 +68,28 @@ The reference user is a visual observer with a push-to Dobsonian already fitted 
 | U4 | Correct pointing with a plate-solving camera (eFinder or PiFinder-class) so near-zenith and faint targets land in a high-power field | 3 |
 | U5 | Change settings and pick the telescope profile from a phone browser, with no laptop or USB cable at the field. Firmware updates go over USB | 1 |
 
-Near-zenith use matters: alt-az DSC alignment is weakest there, and it is where this user observes most. That makes U4 more valuable than it would be for a typical user.
+Near-zenith use matters: alt-az DSC alignment is weakest there, and it is where this user observes
+most. That makes U4 more valuable than it would be for a typical user.
 
 ## Phased roadmap
 
-Trunnion ships in four steps on one board. Phase 1.5 moves the alignment model onto the device, which Phase 2's display cannot work without.
+Trunnion ships in four steps on one board. Phase 1.5 moves the alignment model onto the device,
+which Phase 2's display cannot work without.
 
 &#91;embedded content: Trunnion roadmap · 4 phases, 3 gates\]
 
-Later phases add hardware only as accessories (handsets, an eFinder, perhaps a GoTo unit), which plug into the accessory ports the Phase 1 board already has (F12): two fitted, and room for a third. The core has no GPS; handsets carry one (F13).
+Later phases add hardware only as accessories (handsets, an eFinder, perhaps a GoTo unit), which
+plug into the accessory ports the Phase 1 board already has (F12): two fitted, and room for a third.
+The core has no GPS; handsets carry one (F13).
 
-The carrier board and enclosure are a separate hardware track under `hardware/`. That track starts once the pinout is chosen (D8).
+The carrier board and enclosure are a separate hardware track under `hardware/`. That track starts
+once the pinout is chosen (D8).
 
 ## Phase 1 functional requirements
 
-Phase 1 ships when SkySafari pushes to targets through Trunnion as well as through a commercial BBox gateway. Priority: **P0** = required to ship Phase 1, **P1** = Phase 1 if cheap, **P2** = designed for, built later.
+Phase 1 ships when SkySafari pushes to targets through Trunnion as well as through a commercial BBox
+gateway. Priority: **P0** = required to ship Phase 1, **P1** = Phase 1 if cheap, **P2** = designed
+for, built later.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -82,13 +112,23 @@ Phase 1 ships when SkySafari pushes to targets through Trunnion as well as throu
 | F18 | A recessed WiFi reset button on the box restores the WiFi settings to their defaults when held, so an observer locked out of the access point can recover with no laptop. There is no power switch: the observer unplugs the power | P0 (owner: F7 lets the user change WiFi settings, so recovery is required; hold time set in E02) |
 | F17 | Firmware is updated over USB only. The firmware reboots into the RP2350 bootloader on a USB command, so a laptop can flash it without opening the enclosure; BOOTSEL stays reachable for recovery. No over-the-air (WiFi) update | P0 |
 
-F3's wire format and the wake-up burst come from published BBox/Tangent descriptions and SkySafari support posts, listed in Sources. Whether port 4030 works for Basic Encoder mode is unverified: one community thread reports needing a different port. F4 makes the port configurable so this is a test result, not a blocker.
+F3's wire format and the wake-up burst come from published BBox/Tangent descriptions and SkySafari
+support posts, listed in Sources. Whether port 4030 works for Basic Encoder mode is unverified: one
+community thread reports needing a different port. F4 makes the port configurable so this is a test
+result, not a blocker.
 
-**Alpaca-first was considered and rejected for Phase 1.** Alpaca has no raw-count mode, so it needs the on-device alignment model, time and site before it can report a position. BBox keeps Phase 1 small and keeps the side-by-side test against a commercial gateway possible. Phase 1.5 builds LX200 first, then Alpaca (D10, owner): the eFinder speaks LX200, and so does SkySafari for alignment syncs and for sending time and site.
+**Alpaca-first was considered and rejected for Phase 1.** Alpaca has no raw-count mode, so it needs
+the on-device alignment model, time and site before it can report a position. BBox keeps Phase 1
+small and keeps the side-by-side test against a commercial gateway possible. Phase 1.5 builds LX200
+first, then Alpaca (D10, owner): the eFinder speaks LX200, and so does SkySafari for alignment syncs
+and for sending time and site.
 
 ## Alignment and pointing model (Phase 1.5)
 
-Trunnion fits a multi-point mount-error model, not just a two-star rotation. Every alignment point from any source — a SkySafari sync (its Align button over LX200 or Alpaca), a handset, or an eFinder solve — refines the same model, so pointing improves across the sky instead of only near the last sync.
+Trunnion fits a multi-point mount-error model, not just a two-star rotation. Every alignment point
+from any source — a SkySafari sync (its Align button over LX200 or Alpaca), a handset, or an eFinder
+solve — refines the same model, so pointing improves across the sky instead of only near the last
+sync.
 
 | Term | What it corrects | Min. points | Kept between sessions? |
 | --- | --- | --- | --- |
@@ -99,7 +139,9 @@ Trunnion fits a multi-point mount-error model, not just a two-star rotation. Eve
 | TF | Tube flexure (droop with altitude) | 6+ | Yes, optional |
 | Harmonics | Encoder eccentricity or coupling error (sin/cos of axis angle) | 10+ | Yes, optional |
 
-Two stars give the rigid-rotation terms (IA, IE, AN, AW): the minimum that works. The structural terms are fixed properties of the telescope, so once learned they carry over. A returning user then needs only two stars to get the full model back.
+Two stars give the rigid-rotation terms (IA, IE, AN, AW): the minimum that works. The structural
+terms are fixed properties of the telescope, so once learned they carry over. A returning user then
+needs only two stars to get the full model back.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -111,13 +153,21 @@ Two stars give the rigid-rotation terms (IA, IE, AN, AW): the minimum that works
 | A6 | Phase 3: every eFinder solve is added as a point automatically; a local offset from the latest solve applies on top for the current field | P2 |
 | A7 | Fit runs in < 100 ms for 50 points on the RP2350 | P0 for 1.5 |
 
-**Targets to confirm by measurement:** RMS residual ≤ 10 arcmin with 6+ well-spread points on the reference scope (*estimate*). Pointing near the zenith stays weak for any alt-az model, because small sky moves need large azimuth turns there; that remains a job for the eFinder.
+**Targets to confirm by measurement:** RMS residual ≤ 10 arcmin with 6+ well-spread points on the
+reference scope (*estimate*). Pointing near the zenith stays weak for any alt-az model, because
+small sky moves need large azimuth turns there; that remains a job for the eFinder.
 
-The model follows the TPOINT-style term set used in professional pointing analysis, applied to an alt-az Dobsonian (*approach from general knowledge; exact term set to be fixed during Phase 1.5 design*). In TinyGo, double-precision maths runs in software on the RP2350; at 50 points that is still well within A7 (*inference — benchmark in the spike*).
+The model follows the TPOINT-style term set used in professional pointing analysis, applied to an
+alt-az Dobsonian (*approach from general knowledge; exact term set to be fixed during Phase 1.5
+design*). In TinyGo, double-precision maths runs in software on the RP2350; at 50 points that is
+still well within A7 (*inference — benchmark in the spike*).
 
 ## Non-functional requirements
 
-Every target below is measurable on the bench. Values marked *estimate* are engineering guesses to be replaced by measurements. Where a row gives a required value and a target, the required value is the floor to ship Phase 1 and the target is the goal; the Phase 1 initiative PRD grades them as OKR bands.
+Every target below is measurable on the bench. Values marked *estimate* are engineering guesses to
+be replaced by measurements. Where a row gives a required value and a target, the required value is
+the floor to ship Phase 1 and the target is the goal; the Phase 1 initiative PRD grades them as OKR
+bands.
 
 | ID | Attribute | Target | How measured |
 | --- | --- | --- | --- |
@@ -132,11 +182,18 @@ Every target below is measurable on the bench. Values marked *estimate* are engi
 | N9 | Phase 1 BOM | < $30 for board, connectors, PCB share and enclosure (*estimate*); Pico 2 W lists at $7 | BOM spreadsheet |
 | N10 | Reliability | Survive WiFi client drop and reconnect with no count loss or reboot; hold a SkySafari session ≥ 6 h | Toggle phone WiFi 50 times; field session log |
 
-**Accuracy note.** Encoder resolution is not the accuracy bottleneck. Real DSC pointing error comes from mount non-perpendicularity, level, encoder coupling slop, and the alignment model. That error is typically far larger than 32 arcsec (*inference, not measured on this scope*). Phase 1 owns count integrity; pointing accuracy is owned by whoever runs the alignment model — SkySafari in Phase 1, Trunnion from Phase 1.5.
+**Accuracy note.** Encoder resolution is not the accuracy bottleneck. Real DSC pointing error comes
+from mount non-perpendicularity, level, encoder coupling slop, and the alignment model. That error
+is typically far larger than 32 arcsec (*inference, not measured on this scope*). Phase 1 owns count
+integrity; pointing accuracy is owned by whoever runs the alignment model — SkySafari in Phase 1,
+Trunnion from Phase 1.5.
 
 ## Hardware architecture
 
-Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input protection, a power stage, two USB-C accessory ports (room for a third, unpopulated), a WiFi reset button and an I2C expansion header. Pin assignments are in ADR 0002. The Pico 2 W is socketed or castellated, not redesigned around a bare RP2350, so the RF section stays pre-certified.
+Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input protection, a power
+stage, two USB-C accessory ports (room for a third, unpopulated), a WiFi reset button and an I2C
+expansion header. Pin assignments are in ADR 0002. The Pico 2 W is socketed or castellated, not
+redesigned around a bare RP2350, so the RF section stays pre-certified.
 
 | Block | Choice | Rationale |
 | --- | --- | --- |
@@ -154,30 +211,53 @@ Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input prot
 | Indicator | One red LED with PWM dimming, plus off | Dark adaptation |
 | Enclosure | 3D-printed ABS, mounts to the rocker box | Owner prints ABS reliably |
 
-Each accessory port takes one of the RP2350's two hardware UARTs. USB CDC (F10) does not need one. ADR 0002 gives the full pinout and the carrier board rules (antenna keep-out, USB and BOOTSEL pads, USB-C crossover).
+Each accessory port takes one of the RP2350's two hardware UARTs. USB CDC (F10) does not need one.
+ADR 0002 gives the full pinout and the carrier board rules (antenna keep-out, USB and BOOTSEL pads,
+USB-C crossover).
 
-**RP2350 errata.** The launch A2 stepping has erratum E9 (GPIO input leakage); A3 and later fix it. Encoder outputs are actively driven, so E9 is low risk here. The board still assumes A2: every pull-down that must hold a pin low is external and 8.2 kΩ or less (ADR 0002).
+**RP2350 errata.** The launch A2 stepping has erratum E9 (GPIO input leakage); A3 and later fix it.
+Encoder outputs are actively driven, so E9 is low risk here. The board still assumes A2: every
+pull-down that must hold a pin low is external and 8.2 kΩ or less (ADR 0002).
 
 ## Firmware architecture and extension hooks
 
-Counting lives entirely in PIO, and every protocol reads the same snapshot, so later phases add consumers without touching the counting path.
+Counting lives entirely in PIO, and every protocol reads the same snapshot, so later phases add
+consumers without touching the counting path.
 
 &#91;embedded content: Trunnion firmware architecture · Phase 1 core and later consumers\]
 
-- **Core split.** PIO counts without the CPU, so a single core running WiFi, the TCP/IP stack and the protocol servers cannot lose counts. Moving the alignment engine to the second core is optional and depends on TinyGo's multicore support (unverified).
-- **Protocol plug-ins.** Each server implements one interface (parse bytes, read snapshot, reply). BBox ships in Phase 1 over TCP and USB CDC; Alpaca and LX200 (Phase 1.5) and the handset protocol are added the same way. Alpaca has no raw-encoder mode, so BBox stays for SkySafari-side alignment.
-- **Hooks built in Phase 1:** accessory port drivers and connectors, a versioned settings schema with up to 4 telescope profiles (F16), room for site, time and alignment data (A4, F13), and a settings-change notice that handsets can later subscribe to.
-- **Testability.** The position service, protocol parsers and alignment model are plain Go packages, so they run under go test on a desktop with no hardware.
+- **Core split.** PIO counts without the CPU, so a single core running WiFi, the TCP/IP stack and
+  the protocol servers cannot lose counts. Moving the alignment engine to the second core is
+  optional and depends on TinyGo's multicore support (unverified).
+- **Protocol plug-ins.** Each server implements one interface (parse bytes, read snapshot, reply).
+  BBox ships in Phase 1 over TCP and USB CDC; Alpaca and LX200 (Phase 1.5) and the handset protocol
+  are added the same way. Alpaca has no raw-encoder mode, so BBox stays for SkySafari-side
+  alignment.
+- **Hooks built in Phase 1:** accessory port drivers and connectors, a versioned settings schema
+  with up to 4 telescope profiles (F16), room for site, time and alignment data (A4, F13), and a
+  settings-change notice that handsets can later subscribe to.
+- **Testability.** The position service, protocol parsers and alignment model are plain Go packages,
+  so they run under go test on a desktop with no hardware.
 
 ## Open decisions and challenged assumptions
 
-The most important finding: an eyepiece push-to display forces Trunnion to own the alignment model. In BBox mode SkySafari only polls raw counts and never tells the device what the target is — users have asked SkySafari for a BBox GoTo command and it does not exist. So Phase 2 is not "a gateway plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
+The most important finding: an eyepiece push-to display forces Trunnion to own the alignment model.
+In BBox mode SkySafari only polls raw counts and never tells the device what the target is — users
+have asked SkySafari for a BBox GoTo command and it does not exist. So Phase 2 is not "a gateway
+plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 
 ### Challenged assumptions
 
-- **"40K after quadrature."** DSC vendors usually quote "10,000-step" encoders as counts *after* x4 decoding (2,500 lines). If so, the scope gives 10,000 counts/rev, not 40,000 (*inference — not verified for this scope*). Check: rotate the azimuth one full turn and read the count. It changes N3 from 32 arcsec to 2.2 arcmin, still adequate for DSC use.
-- **"Gateway first validates the core."** True for counting, WiFi and protocol. It does not validate the hard part of Phase 2: alignment math, time and location, and target handling. Plan an Alpaca + alignment firmware milestone (Phase 1.5) on the same hardware before building any display.
-- **"SkySafari picks the target, the OLED shows the way."** This works only if SkySafari connects as a GoTo-capable mount (ASCOM Alpaca in SkySafari 7+) and sends a GoTo. In that mode SkySafari stops doing its own alignment, so both must agree on one model — Trunnion's.
+- **"40K after quadrature."** DSC vendors usually quote "10,000-step" encoders as counts *after* x4
+  decoding (2,500 lines). If so, the scope gives 10,000 counts/rev, not 40,000 (*inference — not
+  verified for this scope*). Check: rotate the azimuth one full turn and read the count. It changes
+  N3 from 32 arcsec to 2.2 arcmin, still adequate for DSC use.
+- **"Gateway first validates the core."** True for counting, WiFi and protocol. It does not validate
+  the hard part of Phase 2: alignment math, time and location, and target handling. Plan an Alpaca +
+  alignment firmware milestone (Phase 1.5) on the same hardware before building any display.
+- **"SkySafari picks the target, the OLED shows the way."** This works only if SkySafari connects as
+  a GoTo-capable mount (ASCOM Alpaca in SkySafari 7+) and sends a GoTo. In that mode SkySafari stops
+  doing its own alignment, so both must agree on one model — Trunnion's.
 
 ### Decisions
 
@@ -195,11 +275,14 @@ The most important finding: an eyepiece push-to display forces Trunnion to own t
 | D10 | Phase 1.5 protocol | Alpaca first; LX200 first; both | **LX200 first, then Alpaca (owner).** LX200 serves the eFinder, handset-less SkySafari alignment and time and site, and lets Trunnion feed ScopeDog (D11). Alpaca follows for discovery and a richer API | Decided |
 | D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port C with its own MCU, drivers and motor power; the core sends targets and rates. Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
 
-The bias here is to decide D1, D2 and D8 first and defer D3–D7 until Phase 1 hardware works. None of D4–D7 changes the Phase 1 board, because the two accessory ports (F12) and the expansion header already cover them, and the GPS lives on handsets.
+The bias here is to decide D1, D2 and D8 first and defer D3–D7 until Phase 1 hardware works. None of
+D4–D7 changes the Phase 1 board, because the two accessory ports (F12) and the expansion header
+already cover them, and the GPS lives on handsets.
 
 ## Risks, scope and acceptance
 
-The biggest risk is scope creep from Phase 2 into Phase 1; the accessory port exists so Phase 1 can ship without solving it.
+The biggest risk is scope creep from Phase 2 into Phase 1; the accessory port exists so Phase 1 can
+ship without solving it.
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
@@ -215,22 +298,27 @@ The biggest risk is scope creep from Phase 2 into Phase 1; the accessory port ex
 | A power bank cannot feed an eFinder (≈ 1 A) on top of the core | Medium | Medium | Read the bank's advertised current on the USB-C CC lines and warn |
 | Eyepiece display too bright for dark-adapted eyes | Medium | Medium | D5 prototypes before committing |
 
-**Out of scope for Phase 1:** on-device alignment, object catalogs, handsets and their displays and buttons, plate solving, motor control (GoTo deferred, D11), equatorial mounts, Bluetooth (deferred until people ask for it).
+**Out of scope for Phase 1:** on-device alignment, object catalogs, handsets and their displays and
+buttons, plate solving, motor control (GoTo deferred, D11), equatorial mounts, Bluetooth (deferred
+until people ask for it).
 
 ### Acceptance tests for Phase 1
 
 - [ ] N1 count-integrity test passes on both axes
 - [ ] SkySafari connects as Basic Encoder System over AP and holds a session for 6 h (N10)
-- [ ] Side-by-side field test against SkySafari's own alignment: targets land in a 1° field after a two-star alignment, same as a known-good gateway
+- [ ] Side-by-side field test against SkySafari's own alignment: targets land in a 1° field after a
+      two-star alignment, same as a known-good gateway
 - [ ] 50 phone WiFi reconnects with no reboot and no count loss (N10)
 - [ ] Boot to ready and query latency meet their required values (N5, N4)
 - [ ] Power draw and runtime meet N6
 - [ ] A 3,000 mAh power bank stays on for the full N6 runtime with the keep-alive running (F15)
 - [ ] BBox and the debug console work over USB CDC (F10)
 - [ ] Settings survive 20 power cycles and a USB flash of a larger firmware image (F8)
-- [ ] Switching between two telescope profiles changes the axis config, drops connected clients, and persists across a power cycle (F16)
+- [ ] Switching between two telescope profiles changes the axis config, drops connected clients, and
+      persists across a power cycle (F16)
 - [ ] Firmware flashes over USB from a laptop without opening the enclosure (F17)
-- [ ] Holding the WiFi reset button restores default WiFi settings, and a phone can join the access point again (F18)
+- [ ] Holding the WiFi reset button restores default WiFi settings, and a phone can join the access
+      point again (F18)
 
 ### Sources
 

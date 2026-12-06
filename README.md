@@ -51,5 +51,5 @@ releases must carry are in [NOTICE.md](NOTICE.md).
 
 **Hardware.** The hardware designs are licensed under the CERN Open Hardware
 Licence Version 2 - Strongly Reciprocal. If you make products from them, keep
-the source location (https://github.com/synfinatic/trunnion) visible on the case
+the source location (<https://github.com/synfinatic/trunnion>) visible on the case
 where practicable; see [hardware/README.md](hardware/README.md).

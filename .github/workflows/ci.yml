@@ -31,6 +31,14 @@ jobs:
       - name: fuzz (smoke)
         run: make fuzz FUZZTIME=15s
 
+  markdown:
+    name: Markdown lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Config (incl. the 100-char line limit) is .markdownlint-cli2.yaml.
+      - uses: DavidAnson/markdownlint-cli2-action@v25
+
   firmware:
     name: Firmware build
     runs-on: ubuntu-latest

@@ -12,8 +12,10 @@ sources:
 
 # Trunnion hardware interaction spec
 
-How the observer uses the box and its controls across **all** phases. The pinout (OQ-2, D8) is derived from the
-inventory at the end, so the carrier board does not need a respin for later phases. Phase 1 builds none of the
+How the observer uses the box and its controls across **all** phases. The pinout (OQ-2, D8) is
+derived from the
+inventory at the end, so the carrier board does not need a respin for later phases. Phase 1 builds
+none of the
 Phase 2+ controls; it only reserves pins and connectors for them.
 
 ## Observers and situations
@@ -27,14 +29,20 @@ Phase 2+ controls; it only reserves pins and connectors for them.
 ## Principles
 <!-- open -->
 
-0. **The physical UI is modular (owner).** Commercial DSCs force one UI on everyone at a high price. Trunnion keeps one
-   core (counting, catalogs, search, filters, lists, sites, horizon, guidance) and lets the observer pick the
-   controls that suit them: knob, keypad, buttons, or none (SkySafari only). Each UI is more code, but the core
+0. **The physical UI is modular (owner).** Commercial DSCs force one UI on everyone at a high price.
+   Trunnion keeps one
+   core (counting, catalogs, search, filters, lists, sites, horizon, guidance) and lets the observer
+   pick the
+   controls that suit them: knob, keypad, buttons, or none (SkySafari only). Each UI is more code,
+   but the core
    stays the same. How the modules attach and where UI code runs is open (see Controls).
-1. **The phone is optional.** Every task at the scope (find an object by catalog number, browse, filter, follow
-   a list, learn the horizon, pick a site) works from the device's own controls with no phone. The phone is one
+1. **The phone is optional.** Every task at the scope (find an object by catalog number, browse,
+   filter, follow
+   a list, learn the horizon, pick a site) works from the device's own controls with no phone. The
+   phone is one
    option, never a requirement. (Owner, stated.)
-2. **Import plans, do not build a planner.** Planning tools already exist; Trunnion reads their lists. Import is
+2. **Import plans, do not build a planner.** Planning tools already exist; Trunnion reads their
+   lists. Import is
    an optional extra for planners, done from any browser before the session.
 3. **The telescope is the pointer.** Browsing can use the scope's own position, not only menus.
 4. **Dark-safe.** Nothing on the box or eyepiece unit ruins dark adaptation.
@@ -65,37 +73,53 @@ Phase 2+ controls; it only reserves pins and connectors for them.
 ## Controls and where they live
 <!-- open -->
 
-Not yet decided. The controls must support **catalog-number entry on the device** (phone optional), as well as
+Not yet decided. The controls must support **catalog-number entry on the device** (phone optional),
+as well as
 browsing, filters, list stepping and the hold-and-sweep horizon capture.
 
-- [ ] Object entry: by catalog number **and by common name**. The owner often knows a name but not its number
-      (e.g. a "Bode's" object), and many objects are like that. Owner leans to a knob with type-ahead (3) or
-      momentum scrolling (4); a small keypad plus knob (5) is the most flexible but may not be worth the effort.
-      Name search must tolerate spelling variants (apostrophes, "Bodes" vs "Bode's") and match any word of the
+- [ ] Object entry: by catalog number **and by common name**. The owner often knows a name but not
+      its number
+      (e.g. a "Bode's" object), and many objects are like that. Owner leans to a knob with
+      type-ahead (3) or
+      momentum scrolling (4); a small keypad plus knob (5) is the most flexible but may not be worth
+      the effort.
+      Name search must tolerate spelling variants (apostrophes, "Bodes" vs "Bode's") and match any
+      word of the
       name, ignoring generic words like "nebula" or "galaxy".
-      Catalog numbers: **pick the catalog (Messier, NGC, IC, …) from a short list, then enter only the number**;
+      Catalog numbers: **pick the catalog (Messier, NGC, IC, …) from a short list, then enter only
+      the number**;
       the observer never spells out "NGC" or "M" (owner).
-      The last-used catalog is remembered, so entry starts at the number; going "up" a menu level (to change
+      The last-used catalog is remembered, so entry starts at the number; going "up" a menu level
+      (to change
       catalog) must be fast, one press (owner).
 
-- [ ] Placement (one box or two): **deferred by the owner.** The physical UI is probably the biggest part of the
+- [ ] Placement (one box or two): **deferred by the owner.** The physical UI is probably the biggest
+      part of the
       product, so it gets its own design pass. Constraints the owner named:
       - Weight on the tube upsets balance.
       - Controls near the eyepiece invite bumping the scope off target.
-      - Nexus DSC and Argo Navis handsets usually mount on a post, off the tube. PiFinder is one unit on the tube,
+      - Nexus DSC and Argo Navis handsets usually mount on a post, off the tube. PiFinder is one
+        unit on the tube,
         likely for cost and simplicity (its camera has to ride on the tube anyway).
-      - Placement affects the horizon capture gesture: "hold a button and sweep" assumes a hand free to hold the
+      - Placement affects the horizon capture gesture: "hold a button and sweep" assumes a hand free
+        to hold the
         button while moving the tube. A post-mounted handset may need a start/stop toggle instead.
-- [x] Controls on the main box itself (owner): a **WiFi reset button**; **no power switch**, since power comes
-      over USB-C and the observer just unplugs it. Plus the status LED (F9) and BOOTSEL reachable for recovery
-      (F17). [ASSUMPTION: the reset button is recessed and needs a long hold, so a bump in the dark cannot wipe
+- [x] Controls on the main box itself (owner): a **WiFi reset button**; **no power switch**, since
+      power comes
+      over USB-C and the observer just unplugs it. Plus the status LED (F9) and BOOTSEL reachable
+      for recovery
+      (F17). [ASSUMPTION: the reset button is recessed and needs a long hold, so a bump in the dark
+      cannot wipe
       WiFi settings.]
 - [ ] Display type (D5).
 
 ## Hardware inventory for the pinout
 <!-- open -->
 
-Pin numbers are in the pinout ADR, [docs/adr/0002-pinout-pico2w-carrier.md](../../../docs/adr/0002-pinout-pico2w-carrier.md) (OQ-2). Ports A and B get hardware UARTs; unpopulated port C uses a PIO UART. The core has no GPS. The Pico 2 W has about 26 usable GPIO (GP23–25 and
+Pin numbers are in the pinout ADR,
+[docs/adr/0002-pinout-pico2w-carrier.md](../../../docs/adr/0002-pinout-pico2w-carrier.md) (OQ-2).
+Ports A and B get hardware UARTs; unpopulated port C uses a PIO UART. The core has no GPS. The Pico
+2 W has about 26 usable GPIO (GP23–25 and
 GP29 serve the CYW43 radio and VSYS sensing).
 
 | Component | Phase | Signals | GPIO | Lives on |
@@ -116,7 +140,9 @@ GP29 serve the CYW43 radio and VSYS sensing).
 | **Total** | | | **26** | No spares (owner: unused pins earn nothing). More inputs later: an I2C expander on the header |
 
 Not on the core: display, knob, keypad, buttons, buzzer for audio guidance, GPS. They live on the handset.
-Port C exists because a GoTo accessory (deferred, owner) would make three accessories: a handset, an eFinder and a motor unit. A GoTo unit brings its own motor power and may power the core through the 12 V input; it never draws motor current from a port.
+Port C exists because a GoTo accessory (deferred, owner) would make three accessories: a handset, an
+eFinder and a motor unit. A GoTo unit brings its own motor power and may power the core through the
+12 V input; it never draws motor current from a port.
 
 ## Open items
 <!-- open -->

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# markdownlint-cli2 config. Run with `make mdlint` (part of `make lint`).
+config:
+  default: true
+  MD013:
+    line_length: 100
+    code_block_line_length: 100
+    heading_line_length: 100
+    # Markdown tables can't wrap a row across lines.
+    tables: false
+  MD025:
+    # BMad docs repeat the frontmatter title as the H1; only count the H1.
+    front_matter_title: ""
+
+globs:
+  - "**/*.md"
+
+ignores:
+  - "_bmad/**"
+  - "build/**"
+  - "node_modules/**"
+  # License texts are kept verbatim.
+  - "LICENSE.md"
+  - "hardware/LICENSE.md"
