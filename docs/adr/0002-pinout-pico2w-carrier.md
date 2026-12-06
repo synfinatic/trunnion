@@ -7,6 +7,8 @@
 - Revised 2026-12-06 (before first commit): third accessory port, unpopulated; every spare pin used.
 - Revised 2026-12-06 after the datasheet check: PIO block placement, E9 resistor values, TP2/TP3 order,
   antenna keep-out size, 5 V input rule. No pin moved.
+- ADR 0003 settles the power budget and replaces the statement below that power capacity is
+  unknown on the 12 V barrel input. No pin moved.
 
 ## Context
 

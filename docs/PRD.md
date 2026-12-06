@@ -1,6 +1,16 @@
 # Trunnion — Product Requirements Document
 
-Dec 6, 2026 · @Aaron · Status: Draft v0.3
+Dec 6, 2026 · @Aaron · Status: Draft v0.4
+
+**Changes in v0.4.** Records the power budget, ADR 0003 (`docs/adr/0003-power-budget.md`):
+
+- The 7–16 V buck is sized for 3 A, so a 12 V scope battery is the answer for anyone who needs more
+  power, such as eFinder users (N7). No USB PD.
+- The core's supply gets an ideal diode and hold-up capacitor, so a dip on the 5 V rail from an accessory
+  does not reset it.
+- New F19: the firmware enables accessory ports one at a time and warns when the source may be too
+  weak for what is attached.
+- D12 (power budget) is added and decided.
 
 **Changes in v0.3.** Records the hardware interaction spec
 (`_bmad-output/initiative-phase1-wifi-gateway/ux-hardware-interface/ux-hardware-interface.md`) and
@@ -111,6 +121,7 @@ for, built later.
 | F16 | Up to 4 named telescope profiles, each holding its axis config (F2) and reserved space for Phase 1.5 structural alignment terms (A4). The active profile is chosen in the web UI (F7) or over the USB console (F10) and persists across power cycles. Changing the active profile, or saving any other setting, drops every connected client; counts are kept so SkySafari's alignment survives the reconnect | P0 |
 | F18 | A recessed WiFi reset button on the box restores the WiFi settings to their defaults when held, so an observer locked out of the access point can recover with no laptop. There is no power switch: the observer unplugs the power | P0 (owner: F7 lets the user change WiFi settings, so recovery is required; hold time set in E02) |
 | F17 | Firmware is updated over USB only. The firmware reboots into the RP2350 bootloader on a USB command, so a laptop can flash it without opening the enclosure; BOOTSEL stays reachable for recovery. No over-the-air (WiFi) update | P0 |
+| F19 | Accessory power: the firmware enables accessory ports one at a time, never together. It adds a fixed budget for each attached device (core 0.5 A, handset 0.3 A, eFinder 1.0 A, GoTo logic 0.2 A; estimates until measured) and warns in the web page (F7) and on the USB console (F10) when the sum exceeds what the source advertises on CC. Default USB power counts as unknown and warns only when an eFinder is attached; barrel power counts as 3 A. It never turns a port off for budget reasons (ADR 0003) | P2 (with the F12 firmware) |
 
 F3's wire format and the wake-up burst come from published BBox/Tangent descriptions and SkySafari
 support posts, listed in Sources. Whether port 4030 works for Basic Encoder mode is unverified: one
@@ -177,7 +188,7 @@ bands.
 | N4 | Query latency | `Q` response < 5 ms at the device. Round trip on the AP link: < 50 ms required, < 25 ms target | Timestamp on device; TCP ping script from a laptop on the AP |
 | N5 | Boot to ready | Power on to AP, DHCP and TCP port all available: < 15 s required, < 5 s target | Device timestamp log; host script polling DHCP and the port |
 | N6 | Power | Average draw of the core ≤ 200 mA at 5 V, including two encoders and the power bank keep-alive. Accessory power (handsets, an eFinder at about 1 A) is counted separately and is not part of N6. Runtime on a 3,000 mAh USB bank: ≥ 9 h required (≈ 200 mA), ≥ 12 h target (≈ 150 mA) (*estimate: 3.7 V cells, 85 % conversion*) | USB power meter |
-| N7 | Supply range | Run from USB 5 V or a 12 V scope battery via on-board buck | Bench supply sweep |
+| N7 | Supply range | Run from USB 5 V or a 7–16 V scope battery via an on-board buck rated for 3 A at 5 V. From 12 V, every accessory port holds ≥ 4.75 V with 2 A total accessory load (ADR 0003) | Bench supply sweep; electronic load on the ports |
 | N8 | Temperature | Function from −10 °C to +40 °C with dew present | Freezer and field test |
 | N9 | Phase 1 BOM | < $30 for board, connectors, PCB share and enclosure (*estimate*); Pico 2 W lists at $7 | BOM spreadsheet |
 | N10 | Reliability | Survive WiFi client drop and reconnect with no count loss or reboot; hold a SkySafari session ≥ 6 h | Toggle phone WiFi 50 times; field session log |
@@ -202,7 +213,7 @@ redesigned around a bare RP2350, so the RF section stays pre-certified.
 | Input protection | Series resistor (≈ 1 kΩ) + small RC per line, Schmitt input enabled | ESD and cable noise on 1–2 m runs; RC corner well above max edge rate |
 | 5 V on GPIO | Rely on RP2350's 5 V tolerance only with IOVDD powered; series resistors cover power-sequencing faults | Raspberry Pi rates RP2350 GPIO 5 V-tolerant as of the A4 stepping, only while the chip is powered |
 | Encoder connectors | Match the existing StarMaster harness (modular jack, pinout TBD) | No re-cabling the scope; measure before layout |
-| Power | USB-C 5 V in (also USB data for flashing and the console), plus 7–16 V barrel via buck; reverse-polarity protection; Pico VSYS accepts 1.8–5.5 V. The USB-C input's CC lines are read to learn the power bank's advertised current | Power bank or scope battery; warn when a bank may not feed an eFinder |
+| Power | USB-C 5 V in (also USB data for flashing and the console), plus 7–16 V barrel via a 3 A synchronous buck, diode-ORed with USB 5 V; reverse-polarity protection. The core (Pico VSYS, encoder 5 V) is fed through an ideal diode with a hold-up capacitor (encoders need ≥ 4.5 V); Pico VSYS accepts 1.8–5.5 V. The USB-C input's CC lines are read to learn the power bank's advertised current. No USB PD (ADR 0003) | Power bank or scope battery; a 12 V battery covers the core plus all accessories; an accessory's dip cannot reset the core |
 | Accessory ports | 2× USB-C carrying serial (F12), each with a load switch (≈ 1 A, fault flag), CC detect, series resistors and ESD protection. A third port is placed and routed but not fitted (do-not-populate) | Handsets, an eFinder and a later GoTo unit without a new board; cheap cables everyone owns |
 | GPS | None on the core; handsets carry one (F13) | The core box sits low on the rocker with a poor sky view, and only handset users need it |
 | Controls | Recessed WiFi reset button (F18); no power switch | Recovery without a laptop |
@@ -274,6 +285,7 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 | D9 | Phase for station mode (F6) | Phase 1.5; Phase 2 | AP mode only in Phase 1 (decided). Station mode first needs a way to find the device's IP with no display and no Bluetooth app (owner rule). Candidates: Alpaca UDP discovery (Phase 1.5, F11), mDNS name, USB console, router reservation. Alpaca discovery suggests pairing station mode with Phase 1.5 (*inference*). Pick when Phase 1 ships | Phase 1 ship |
 | D10 | Phase 1.5 protocol | Alpaca first; LX200 first; both | **LX200 first, then Alpaca (owner).** LX200 serves the eFinder, handset-less SkySafari alignment and time and site, and lets Trunnion feed ScopeDog (D11). Alpaca follows for discovery and a richer API | Decided |
 | D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port C with its own MCU, drivers and motor power; the core sends targets and rates. Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
+| D12 | Power budget | All ports share the rail and the user debugs brownouts; a lower-current handset port; USB PD at 9 V plus a firmware power manager; shared rail plus core hold-up, a 3 A buck and warnings | **Decided: ADR 0003.** Shared 5 V rail with 1 A per port; the core rides through dips on a diode and hold-up capacitor; the 7–16 V buck is sized for 3 A; the firmware staggers port enables and warns (F19). No USB PD unless measured draw or users' brownouts demand it | Decided; bench-check the eFinder's draw before layout |
 
 The bias here is to decide D1, D2 and D8 first and defer D3–D7 until Phase 1 hardware works. None of
 D4–D7 changes the Phase 1 board, because the two accessory ports (F12) and the expansion header
@@ -295,7 +307,7 @@ ship without solving it.
 | Soft-float maths in TinyGo misses A7 | Low | Medium | Benchmark a 50-point fit in the D1 spike |
 | CPU or RAM too small for the core plus several clients (handset, eFinder, apps) | Low | High | D1 spike benchmark: double-precision alt/az transforms per second, a filter pass over ~13,000 objects, free RAM with WiFi and 4 clients, second-core use. Bad numbers trigger the plain-C fallback |
 | SkySafari applies its own local offset near the align target on top of Trunnion's sync, correcting twice | Medium | Medium | Bench check before Phase 1.5 alignment work |
-| A power bank cannot feed an eFinder (≈ 1 A) on top of the core | Medium | Medium | Read the bank's advertised current on the USB-C CC lines and warn |
+| A power bank cannot feed an eFinder (≈ 1 A) on top of the core | Medium | Medium | Read the bank's advertised current on the USB-C CC lines and warn (F19); hold-up keeps the core running through dips; recommend a 12 V battery via the 3 A buck (ADR 0003) |
 | Eyepiece display too bright for dark-adapted eyes | Medium | Medium | D5 prototypes before committing |
 
 **Out of scope for Phase 1:** on-device alignment, object catalogs, handsets and their displays and
@@ -311,6 +323,7 @@ until people ask for it).
 - [ ] 50 phone WiFi reconnects with no reboot and no count loss (N10)
 - [ ] Boot to ready and query latency meet their required values (N5, N4)
 - [ ] Power draw and runtime meet N6
+- [ ] From a 12 V supply, every accessory port holds ≥ 4.75 V with 2 A total accessory load (N7)
 - [ ] A 3,000 mAh power bank stays on for the full N6 runtime with the keep-alive running (F15)
 - [ ] BBox and the debug console work over USB CDC (F10)
 - [ ] Settings survive 20 power cycles and a USB flash of a larger firmware image (F8)
