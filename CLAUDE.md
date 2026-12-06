@@ -4,7 +4,7 @@ Trunnion: open-source digital setting circles firmware for the Raspberry Pi Pico
 (RP2350 + CYW43439), written in Go and built with TinyGo. Phase 1 is a WiFi encoder
 gateway: two quadrature encoders → BBox/Tangent protocol over TCP → SkySafari.
 
-Requirements live in `docs/PRD.md`. Cite IDs (F1–F12, N1–N10, D1–D7) in commits,
+Requirements live in `docs/PRD.md`. Cite IDs (F1–F18, A1–A7, N1–N10, D1–D11) in commits,
 tests and comments when work traces to a requirement. Don't restate the PRD here.
 
 ## Rule: always use test-driven development
@@ -75,9 +75,10 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
   `sync/atomic` or a sequence-counter snapshot. Never read a 64-bit value as two
   separate 32-bit loads.
 - **Power-loss-safe flash.** Settings carry a schema version and CRC and are
-  written to two alternating slots (F8). Migrations from old versions are plain Go
-  with tests. OTA uses two firmware slots and rolls back if the new image does not
-  confirm itself (F7).
+  written to two alternating slots (F8) at a fixed address at the end of flash,
+  never directly after the firmware image, so they survive USB flashing.
+  Migrations from old versions are plain Go with tests. Firmware is updated over
+  USB only; there is no OTA (F17).
 - **One place for hardware facts.** Pin assignments, PIO programs and clock setup
   each live in a single file. No pin numbers in logic code.
 - **Logging.** Leveled, over USB CDC, compiled out of release builds. Never log from
@@ -168,5 +169,5 @@ that includes indirect dependencies and vendored or copied code.
 
 Phase 1 only unless told otherwise. Out of scope: on-device alignment, catalogs,
 displays, buttons, plate solving, motor control, equatorial mounts, Bluetooth.
-Leave hooks (settings schema version, accessory UART, event bus) but don't build
+Leave hooks (settings schema version, accessory UART, settings-change notice) but don't build
 Phase 2+ features.
