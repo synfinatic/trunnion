@@ -16,9 +16,11 @@ settings and OTA story are unproven for this project.
 Use TinyGo, pinned in `.tinygo-version` (0.45.0, requires Go 1.26–1.27).
 Before Phase 1 coding, a one-weekend spike must show: PIO quadrature counting,
 AP mode, a TCP BBox server, 50 phone reconnects with no hang or lost count,
-flash settings and OTA.
+flash settings and reboot-to-bootloader over USB.
 
 ## Consequences
 
-Logic is plain Go and testable on the host. If the spike fails, switch to the
-Pico SDK in plain C with no further revisiting.
+Logic is plain Go and testable on the host. If the spike fails, switch to
+the Pico SDK in C (owner, 2026-12-06; MicroPython ruled out: its garbage collector
+conflicts with the < 5 ms Q reply and the no-allocation rule). The Pico 2 W
+hardware itself is not in question.
