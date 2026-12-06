@@ -47,6 +47,7 @@ user's explicit OK for that specific change.
 ```sh
 make test      # go test -race ./internal/...  (the TDD loop; run constantly)
 make check     # vet + lint + test (same as the pre-commit hook)
+make mdlint    # markdownlint-cli2 on all Markdown (also run by make lint)
 make fuzz      # run every Fuzz* target for FUZZTIME (default 10s)
 make fmt       # gofmt -s -w .
 make build     # tinygo build -target=pico2-w -> build/trunnion.uf2
@@ -162,6 +163,10 @@ that includes indirect dependencies and vendored or copied code.
   the format.
 - **Decisions:** record each significant decision (D1–D7 and anything like them) as
   an ADR in `docs/adr/` from `0000-template.md`.
+- **Markdown:** keep every line of a `.md` file at 100 characters or fewer (tables
+  excepted, since a row can't wrap); wrap prose by hand. `make mdlint` and CI enforce
+  this and the other markdownlint rules (`.markdownlint-cli2.yaml`). Fix findings;
+  don't disable rules to get green.
 - **Bench tests:** N-requirements that need hardware (N1, N4, N10) get repeatable
   scripts or host-side Go tools under `tools/`, not manual procedures.
 

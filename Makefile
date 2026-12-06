@@ -8,9 +8,11 @@ FUZZTIME       ?= 10s
 # Firmware budgets in bytes. Flash leaves room for two OTA slots in 4 MB (F7).
 FLASH_BUDGET   ?= 1500000
 RAM_BUDGET     ?= 400000
+# Markdown linter; keep the version in step with markdownlint-cli2-action in CI.
+MDLINT         ?= npx --yes markdownlint-cli2@0.24.2
 
 .PHONY: all build flash monitor size allocs tinygo-check \
-        test fuzz vet lint fmt check hooks clean help
+        test fuzz vet lint mdlint fmt check hooks clean help
 
 all: check build ## Default: all checks, then build firmware
 
@@ -25,8 +27,11 @@ fuzz: ## Run each fuzz target for FUZZTIME (default 10s)
 vet: ## go vet host packages
 	go vet ./internal/...
 
-lint: ## golangci-lint host packages
+lint: mdlint ## golangci-lint host packages + markdownlint
 	golangci-lint run ./internal/...
+
+mdlint: ## Lint Markdown (100-char lines; see .markdownlint-cli2.yaml)
+	$(MDLINT)
 
 fmt: ## Format all Go code
 	gofmt -s -w .

@@ -29,17 +29,27 @@ sources:
 
 ## Problem and users
 
-Readers: the owner as builder, and coding agents working under [CLAUDE.md](../../../CLAUDE.md). This document reshapes the full-product [PRD](../../../docs/PRD.md) into the Phase 1 initiative. The source PRD keeps the requirement ids (F1–F18, A1–A7, N1–N10, D1–D11) and the later-phase roadmap.
+Readers: the owner as builder, and coding agents working under [CLAUDE.md](../../../CLAUDE.md). This
+document reshapes the full-product [PRD](../../../docs/PRD.md) into the Phase 1 initiative. The
+source PRD keeps the requirement ids (F1–F18, A1–A7, N1–N10, D1–D11) and the later-phase roadmap.
 
-**Problem.** Commercial digital setting circle (DSC) gateways cost far more than their parts. Earlier DIY builds (Arduino, ESP8266) worked but had flaws.
+**Problem.** Commercial digital setting circle (DSC) gateways cost far more than their parts.
+Earlier DIY builds (Arduino, ESP8266) worked but had flaws.
 
-**What this is.** Trunnion Phase 1 is a Nexus-II-class WiFi encoder gateway on a Raspberry Pi Pico 2 W. The gateway reads two quadrature encoders and serves counts to SkySafari over BBox/Tangent. Phase 1 is a new product: only a project scaffold exists.
+**What this is.** Trunnion Phase 1 is a Nexus-II-class WiFi encoder gateway on a Raspberry Pi Pico 2
+W. The gateway reads two quadrature encoders and serves counts to SkySafari over BBox/Tangent. Phase
+1 is a new product: only a project scaffold exists.
 
-**Who it serves.** A visual observer with a push-to Dobsonian that already has encoders. Reference scope: StarMaster 12.5" ELT, two 10K encoders, moderate-to-high light pollution, often near the zenith. The observer's job: power on, join WiFi, connect SkySafari, push to targets, with no laptop at the field.
+**Who it serves.** A visual observer with a push-to Dobsonian that already has encoders. Reference
+scope: StarMaster 12.5" ELT, two 10K encoders, moderate-to-high light pollution, often near the
+zenith. The observer's job: power on, join WiFi, connect SkySafari, push to targets, with no laptop
+at the field.
 
 **Non-users.** Owners of GoTo, motorized or equatorial mounts.
 
-**Later users, same box.** Observers who want to work with no phone at all add an optional handset in Phase 2, and eFinder owners plug theirs into an accessory port. The Phase 1 board already has the ports for both (ADR 0002), so Phase 1 buyers never need a new board.
+**Later users, same box.** Observers who want to work with no phone at all add an optional handset
+in Phase 2, and eFinder owners plug theirs into an accessory port. The Phase 1 board already has the
+ports for both (ADR 0002), so Phase 1 buyers never need a new board.
 
 ## OKRs
 
@@ -57,58 +67,84 @@ The owner set or accepted every band.
 | OKR-4 | **Responsiveness:** `Q` round trip on the access point link | — | < 50 ms | < 25 ms | < 10 ms | TCP ping script on the bench | E01, E03 |
 | OKR-5 | **Runtime:** hours on a 3,000 mAh USB bank, with the bank kept awake and no accessories attached (core draw only, OQ-8). Bands sized from average draw at 5 V: ≤ 200 mA ≈ 9 h [ASSUMPTION: 3.7 V cells, 85 % conversion, ≈ 1,890 mAh usable at 5 V] | — | 9 h (≤ 200 mA) | 12 h (≤ 150 mA) | 18 h (≤ 100 mA) | USB power meter, bench | E03 |
 
-**Counter-metrics**
+### Counter-metrics
+
 - Flash and RAM budgets in the `Makefile` keep OKR-4 and feature growth honest.
 - LED brightness at the darkest setting keeps OKR-2 and OKR-3 from costing dark adaptation.
 - Power bank keep-alive load keeps OKR-5 honest: runtime counts with the keep-alive running.
 
 ## Scope and non-goals
 
-**In now**
-- Encoder counting in PIO, BBox/Tangent over TCP, WiFi access point, persistent settings, status LED, WiFi reset button (F18; no power switch).
+### In now
+
+- Encoder counting in PIO, BBox/Tangent over TCP, WiFi access point, persistent settings, status
+  LED, WiFi reset button (F18; no power switch).
 - BBox and a debug console over USB serial (both in E01).
 - Phone web UI for status, settings and profile selection (P1 in the source PRD).
 - Firmware updates over USB only (F17).
-- Firmware hooks for later phases: the accessory port interface and pins in the hardware facts, versioned settings schema, and the settings-change notice, which handsets can later subscribe to. Full port drivers come with the first accessory (Phase 1.5).
-- Accessory port bring-up test (owner, E03): proves the carrier board's ports work before any accessory exists.
-- Carrier board hardware for every phase, per ADR 0002: two USB-C serial accessory ports (F12) plus room for a third, unpopulated, power input CC read, I2C header. Pull-downs keep every port off until the firmware turns it on.
-- Compute and RAM benchmark in the E01 spike, so later phases (alignment fit, catalog filters, several clients) are known to fit before we build on TinyGo.
+- Firmware hooks for later phases: the accessory port interface and pins in the hardware facts,
+  versioned settings schema, and the settings-change notice, which handsets can later subscribe to.
+  Full port drivers come with the first accessory (Phase 1.5).
+- Accessory port bring-up test (owner, E03): proves the carrier board's ports work before any
+  accessory exists.
+- Carrier board hardware for every phase, per ADR 0002: two USB-C serial accessory ports (F12) plus
+  room for a third, unpopulated, power input CC read, I2C header. Pull-downs keep every port off
+  until the firmware turns it on.
+- Compute and RAM benchmark in the E01 spike, so later phases (alignment fit, catalog filters,
+  several clients) are known to fit before we build on TinyGo.
 
-**Later**
-- Phase 1.5, settled by the owner: ASCOM Alpaca and an LX200 subset (F11), the multi-point alignment model (A1–A7), the time and site service (F13) and refraction correction (F14). Comes in when Phase 1 ships. SkySafari can align with no handset: each Align tap over LX200 or Alpaca adds an alignment point. LX200 comes first, then Alpaca (OQ-1, owner).
-- Optional smart handsets (Phase 2): own MCU, versioned handset protocol, docked or on a USB-C cable; they carry the display, controls, audio and the GPS. On-device lookup by catalog number or common name, filters, imported lists, sites, horizon and cloud masks, all usable with no phone. Phone apps may use the handset protocol over WiFi.
+### Later
+
+- Phase 1.5, settled by the owner: ASCOM Alpaca and an LX200 subset (F11), the multi-point alignment
+  model (A1–A7), the time and site service (F13) and refraction correction (F14). Comes in when
+  Phase 1 ships. SkySafari can align with no handset: each Align tap over LX200 or Alpaca adds an
+  alignment point. LX200 comes first, then Alpaca (OQ-1, owner).
+- Optional smart handsets (Phase 2): own MCU, versioned handset protocol, docked or on a USB-C
+  cable; they carry the display, controls, audio and the GPS. On-device lookup by catalog number or
+  common name, filters, imported lists, sites, horizon and cloud masks, all usable with no phone.
+  Phone apps may use the handset protocol over WiFi.
 - eFinder over LX200 on an accessory port, with a small eFinder patch (Phase 3).
-- Carrier board and enclosure: a separate hardware track under `hardware/`. Can start now that the pinout is chosen (ADR 0002), after the datasheet check. Goal: no board respin for later phases.
+- Carrier board and enclosure: a separate hardware track under `hardware/`. Can start now that the
+  pinout is chosen (ADR 0002), after the datasheet check. Goal: no board respin for later phases.
 
-- Station (client) mode WiFi (F6): Phase 1.5 or 2, decided when Phase 1 ships (D9). Phase 1 is access-point only.
+- Station (client) mode WiFi (F6): Phase 1.5 or 2, decided when Phase 1 ships (D9). Phase 1 is
+  access-point only.
 
-**Never in Phase 1**
-- On-device alignment, catalogs, handsets (and their displays and buttons), plate solving: later phases, not Phase 1.
+### Never in Phase 1
+
+- On-device alignment, catalogs, handsets (and their displays and buttons), plate solving: later
+  phases, not Phase 1.
 - Bluetooth: deferred until people ask for it. SkySafari does not use it.
-- GoTo: deferred (owner). If taken up, an accessory with its own MCU and motor power on the unpopulated third port; never motors on the core.
-- Never at all: equatorial mounts, IMUs, GPS on the core, firmware update over WiFi (OTA: dropped by the owner as risky and not worth the effort; USB flashing is enough).
+- GoTo: deferred (owner). If taken up, an accessory with its own MCU and motor power on the
+  unpopulated third port; never motors on the core.
+- Never at all: equatorial mounts, IMUs, GPS on the core, firmware update over WiFi (OTA: dropped by
+  the owner as risky and not worth the effort; USB flashing is enough).
 
 ## Invariants
 
-- **INV-1 — Proven on hardware:** Every epic shall pass its hardware test plan on a physical Pico 2 W before the epic is done.
+- **INV-1 — Proven on hardware:** Every epic shall pass its hardware test plan on a physical Pico 2
+  W before the epic is done.
   - Each epic shall write its test plan at epic inception.
   - The plan shall state how the firmware builds, runs and behaves on the board.
   - The plan shall automate every step that the bench harness can drive.
-- **INV-2 — Zero lost counts:** The firmware shall count every encoder edge on both axes at any edge rate up to 1 MHz per channel (N1, N2).
-- **INV-3 — One position snapshot:** Every protocol server shall read axis counts only from the position snapshot.
+- **INV-2 — Zero lost counts:** The firmware shall count every encoder edge on both axes at any edge
+  rate up to 1 MHz per channel (N1, N2).
+- **INV-3 — One position snapshot:** Every protocol server shall read axis counts only from the
+  position snapshot.
   - No protocol server shall touch the counting path.
-- **INV-4 — No allocation after init:** IF code on a request path allocates heap memory after init, THEN the firmware build shall fail review (`make allocs`).
+- **INV-4 — No allocation after init:** IF code on a request path allocates heap memory after init,
+  THEN the firmware build shall fail review (`make allocs`).
 - **INV-5 — No panic, guarded by watchdog:** Firmware paths shall return errors instead of panicking.
   - Only the healthy main loop shall feed the watchdog (N10).
 - **INV-6 — Bounded resources:** Every socket shall have a read deadline.
   - Every incoming command shall have a length limit.
   - The server shall have a client limit (F4).
   - IF one client stalls, THEN the firmware shall keep serving every other client.
-- **INV-7 — Power-loss-safe settings:** The settings store shall write a schema version and CRC to two alternating flash slots.
+- **INV-7 — Power-loss-safe settings:** The settings store shall write a schema version and CRC to
+  two alternating flash slots.
   - IF power fails during a write, THEN the firmware shall boot from the last valid slot (F8).
 
 ## Shared nouns and seams
-
 
 | Noun | What it is | Major states | Record held by |
 | --- | --- | --- | --- |
@@ -126,7 +162,7 @@ The owner set or accepted every band.
 | **Time and site** *(Phase 1.5)* | UTC time, latitude, longitude, elevation, with the source that set it (F13) | unknown, set | Time and site service, RAM; last site in the settings record |
 | **Alignment point** *(Phase 1.5)* | One sync: encoder counts plus the true sky position | added, flagged, deleted | Alignment model, RAM; structural terms per telescope profile |
 
-**Seams**
+### Seams
 
 | Outside system | What crosses | Owner of the other side |
 | --- | --- | --- |
@@ -152,12 +188,16 @@ flowchart LR
 
 ## Journeys
 
-- **UJ-1 — Push-to with SkySafari:** The observer powers on the box (E01), joins its access point (E01), opens SkySafari and connects as a Basic Encoder System (E01), aligns in SkySafari and pushes to targets. When the phone sleeps or switches apps, SkySafari reconnects; the box accepts the reconnect at once and keeps its counts, so the SkySafari alignment still holds (E03).
-- **UJ-2 — Field settings:** The observer opens the web page from a phone and changes settings, with no laptop or USB cable (E02). Firmware updates happen at home over USB (E01).
-- **UJ-3 — Move to another scope:** The observer moves the box to a different scope, picks that scope's profile in the web UI or USB console, and reconnects SkySafari.
+- **UJ-1 — Push-to with SkySafari:** The observer powers on the box (E01), joins its access point
+  (E01), opens SkySafari and connects as a Basic Encoder System (E01), aligns in SkySafari and
+  pushes to targets. When the phone sleeps or switches apps, SkySafari reconnects; the box accepts
+  the reconnect at once and keeps its counts, so the SkySafari alignment still holds (E03).
+- **UJ-2 — Field settings:** The observer opens the web page from a phone and changes settings, with
+  no laptop or USB cable (E02). Firmware updates happen at home over USB (E01).
+- **UJ-3 — Move to another scope:** The observer moves the box to a different scope, picks that
+  scope's profile in the web UI or USB console, and reconnects SkySafari.
 
 ## Capabilities Matrix
-
 
 | ID | Capability | Owning Epics | OKRs Moved |
 | --- | --- | --- | --- |
@@ -171,37 +211,79 @@ flowchart LR
 
 ## Epic map
 
-Provisional split, agreed in outline. The gate before any code, the long-term hardware UI/UX (OQ-6) and the pinout (OQ-2), is passed: see the hardware interaction spec and ADR 0002. First epic: E01, because it is the TinyGo spike (D1) and every other epic builds on it.
+Provisional split, agreed in outline. The gate before any code, the long-term hardware UI/UX (OQ-6)
+and the pinout (OQ-2), is passed: see the hardware interaction spec and ADR 0002. First epic: E01,
+because it is the TinyGo spike (D1) and every other epic builds on it.
 
 ### E01: Walking skeleton
-Owns CAP-1, CAP-3, CAP-7 (core), CAP-2 (MVP). SkySafari pushes to targets over the access point: PIO counting, a BBox TCP server, BBox and a debug console over USB serial, reboot-to-bootloader for USB flashing (F17), and the bench harness core. Doubles as the TinyGo spike (D1).
-Done when: SkySafari as a Basic Encoder System tracks both axes on the bench, the harness proves zero lost counts (INV-2), and the compute and RAM benchmark has numbers. Moves OKR-1, OKR-2, OKR-4. Needs ADR 0002; nothing from other epics.
+
+Owns CAP-1, CAP-3, CAP-7 (core), CAP-2 (MVP). SkySafari pushes to targets over the access point: PIO
+counting, a BBox TCP server, BBox and a debug console over USB serial, reboot-to-bootloader for USB
+flashing (F17), and the bench harness core. Doubles as the TinyGo spike (D1).
+Done when: SkySafari as a Basic Encoder System tracks both axes on the bench, the harness proves
+zero lost counts (INV-2), and the compute and RAM benchmark has numbers. Moves OKR-1, OKR-2, OKR-4.
+Needs ADR 0002; nothing from other epics.
 
 Saved for this epic:
-- PIO quadrature decoding is proven (owner); E01 tests our TinyGo implementation, not PIO's ability. The spike's unknowns are TinyGo loading PIO programs next to the CYW43 driver, and reading each count in one safe step.
-- No breadboard prototype (owner): the Pico 2 W hardware is not in question, only the firmware stack. E01 runs on a bare Pico 2 W wired to the encoder simulator and the signal generator at 3.3 V logic levels. Real 5 V encoders wait for the carrier board's input protection.
-- Bench harness core arrives here: flash and reset control, an encoder simulator (second Pico with PIO, exact step counts), a host BBox client under `tools/`. Later epics add their own bench tests (INV-1).
-- Compute and RAM benchmark (owner decision): double-precision alt/az transforms per second, a 50-point alignment fit (A7), a filter pass over ~13,000 catalog objects, free RAM with WiFi up and 4 clients, and whether TinyGo can use the second core. Bad numbers trigger the plain-C fallback (OQ-5).
-- Bench instruments on hand: FeelTech FY6600-30M 2-channel USB signal generator (quadrature, edge-rate sweeps, noise) and Rigol DS1104Z USB/network scope (latency, boot time, PWM, keep-alive pulses).
+
+- PIO quadrature decoding is proven (owner); E01 tests our TinyGo implementation, not PIO's ability.
+  The spike's unknowns are TinyGo loading PIO programs next to the CYW43 driver, and reading each
+  count in one safe step.
+- No breadboard prototype (owner): the Pico 2 W hardware is not in question, only the firmware
+  stack. E01 runs on a bare Pico 2 W wired to the encoder simulator and the signal generator at
+  3.3 V logic levels. Real 5 V encoders wait for the carrier board's input protection.
+- Bench harness core arrives here: flash and reset control, an encoder simulator (second Pico with
+  PIO, exact step counts), a host BBox client under `tools/`. Later epics add their own bench tests
+  (INV-1).
+- Compute and RAM benchmark (owner decision): double-precision alt/az transforms per second, a
+  50-point alignment fit (A7), a filter pass over ~13,000 catalog objects, free RAM with WiFi up and
+  4 clients, and whether TinyGo can use the second core. Bad numbers trigger the plain-C fallback
+  (OQ-5).
+- Bench instruments on hand: FeelTech FY6600-30M 2-channel USB signal generator (quadrature,
+  edge-rate sweeps, noise) and Rigol DS1104Z USB/network scope (latency, boot time, PWM, keep-alive
+  pulses).
 
 ### E02: Profiles, settings and phone web UI
-Owns CAP-4, CAP-6. Telescope profiles (counts per rev, direction), device settings, a dual-slot store with schema version and CRC, and the phone web page that shows status and live counts and edits them. Settings and the page that edits them ship together (E04 merged in by the owner). The WiFi reset button (F18) ships here too, since it resets settings this epic owns.
-Done when: a phone browser and the USB console each switch between two profiles, and the settings survive 20 power cycles and a USB flash of a larger firmware image. Moves OKR-1, OKR-3. Needs E01's position snapshot and USB console.
+
+Owns CAP-4, CAP-6. Telescope profiles (counts per rev, direction), device settings, a dual-slot
+store with schema version and CRC, and the phone web page that shows status and live counts and
+edits them. Settings and the page that edits them ship together (E04 merged in by the owner). The
+WiFi reset button (F18) ships here too, since it resets settings this epic owns.
+Done when: a phone browser and the USB console each switch between two profiles, and the settings
+survive 20 power cycles and a USB flash of a larger firmware image. Moves OKR-1, OKR-3. Needs E01's
+position snapshot and USB console.
 
 Saved for this epic:
-- Up to 4 named telescope profiles (F16), each holding its axis config; the box is easy to move between scopes.
-- Select the active profile over the USB console as well as the web UI, so a laptop alone can switch scopes.
-- Any saved configuration change (profile switch or device setting) drops every connected client; counts are kept.
-- Settings survive USB flashing: fixed address at the end of flash, not TinyGo's default data area directly after the image (a larger image would overwrite it). The user never has to download and re-upload settings.
+
+- Up to 4 named telescope profiles (F16), each holding its axis config; the box is easy to move
+  between scopes.
+- Select the active profile over the USB console as well as the web UI, so a laptop alone can switch
+  scopes.
+- Any saved configuration change (profile switch or device setting) drops every connected client;
+  counts are kept.
+- Settings survive USB flashing: fixed address at the end of flash, not TinyGo's default data area
+  directly after the image (a larger image would overwrite it). The user never has to download and
+  re-upload settings.
 
 ### E03: Field robustness
-Owns CAP-5, CAP-2 (hardening). Multiple clients, reconnect survival, watchdog, dimmable status LED, power bank keep-alive.
-Done when: 50 WiFi reconnects with no reboot or count loss, a 3,000 mAh bank stays on for 9 h, and every fitted accessory port passes the bring-up test. Moves OKR-2, OKR-3, OKR-4, OKR-5. Needs E01; keep-alive settings need E02.
+
+Owns CAP-5, CAP-2 (hardening). Multiple clients, reconnect survival, watchdog, dimmable status LED,
+power bank keep-alive.
+Done when: 50 WiFi reconnects with no reboot or count loss, a 3,000 mAh bank stays on for 9 h, and
+every fitted accessory port passes the bring-up test. Moves OKR-2, OKR-3, OKR-4, OKR-5. Needs E01;
+keep-alive settings need E02.
 
 Saved for this epic:
-- Reconnect is the client's job, but the box must accept a reconnect at once: reclaim client slots held by dead or half-open TCP sessions (INV-6), and never reset counts on reconnect, so SkySafari's alignment survives.
-- Accessory port bring-up test (owner): on the carrier board, the bench harness powers each fitted port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX. Port C is tested on a board with it fitted. Needs a carrier board from the hardware track; runs on the bench, not in the field.
-- Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off; the device must signal or load USB so the bank stays on and keeps delivering power.
+
+- Reconnect is the client's job, but the box must accept a reconnect at once: reclaim client slots
+  held by dead or half-open TCP sessions (INV-6), and never reset counts on reconnect, so
+  SkySafari's alignment survives.
+- Accessory port bring-up test (owner): on the carrier board, the bench harness powers each fitted
+  port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX. Port C
+  is tested on a board with it fitted. Needs a carrier board from the hardware track; runs on the
+  bench, not in the field.
+- Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off;
+  the device must signal or load USB so the bank stays on and keeps delivering power.
 
 ## Deferred decisions and risks
 
@@ -216,7 +298,7 @@ Saved for this epic:
 | OQ-7 | **SkySafari alignment bench checks:** does SkySafari add its own local offset on top of a sync; what rule starts a new alignment; does its Alpaca connection send time and site like LX200 | Owner, at the bench | Before Phase 1.5 alignment work |
 | OQ-8 | **Decided — N6 split:** N6 covers the core's own draw; accessory power (eFinder ≈ 1 A) is counted separately; OKR-5 runtime is measured with no accessories | Owner | Decided |
 
-**Risks to the whole initiative**
+### Risks to the whole initiative
 
 | Risk | Mitigation |
 | --- | --- |
