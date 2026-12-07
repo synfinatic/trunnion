@@ -9,7 +9,8 @@ orientation against a physical part before laying out a PCB.
 - All three devices use a **6P4C** modular connector: 6-position housing, only the middle 4
   contacts (positions 2–5) used. It's commonly called "RJ11"; strictly, 6P4C is RJ14, which is
   what the ServoCAT doc calls it.
-- **Trunnion's serial jack: 6P4C.** Positions 1 and 6 are unloaded or unrouted.
+- **Trunnion has no RS-232 jack** (PRD v0.6, D13). If one is ever needed, it goes on a dongle
+  (below), with positions 1 and 6 unloaded.
 - Do **not** use 4P4C (RJ9/RJ22, handset size). It's physically narrower and won't mate, even
   though the Sky Commander doc calls its port "4-pin".
 - Cables: 6P4C (standard 4-wire phone cord). Avoid 6P6C cords. On a ServoCAT, position 1 is
@@ -73,8 +74,24 @@ The doc calls it a "4-pin RJ11" and numbers the pins left to right, facing the p
 
 - SkyTracker: 9600 8N**2**.
 
+## If RS-232 is ever needed: a dongle
+
+Not built (PRD D13). The carrier board has no RS-232 port. If a user with an RS-232-only
+controller asks, the plan is a small dongle on any USB-C accessory port:
+
+- USB-C plug carrying the port's 3.3 V TTL TX/RX on D+/D− (ADR 0002 rule 5), with a 5.1 kΩ Rd
+  on CC so the port detects it.
+- MAX3232 transceiver in SOIC-16 (hand-solderable), run at 3.3 V from a small regulator on the
+  port's switched 5 V. At 5 V its receiver output would put 5 V on the core's RX pin (ADR 0002
+  rule 3). Only one of its two driver/receiver pairs is used.
+- 6P4C jack with the Argo Navis pinout: 2 TD, 3 RD, 4 GND; 1, 5 and 6 not connected.
+- Firmware runs the port at 9600 baud, 8N1 or 8N2 to match the device.
+
+Dongles are easy to lose and break, which is why this stays a corner case.
+
 ## Open questions
 
 - ServoCAT's DSC-side port (the cable to Argo Navis/Sky Commander): pinout not in these docs.
 - Gen 3 ServoCAT: not covered.
-- Which device Trunnion's serial jack should imitate: **decided, Argo Navis** (PRD D13, ADR 0002).
+- Which device a Trunnion jack should imitate: Argo Navis, so a ServoCAT owner's Argo Navis
+  cable fits (chosen in PRD v0.5; kept for the dongle in v0.6).

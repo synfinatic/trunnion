@@ -535,6 +535,7 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | --- | --- | --- | --- |
 | Count integrity through the buffer and RC with the real harness | N1, INV-2 | 1,000 rotations per axis from the encoder simulator through the RJ-45 and the StarMaster cable | 0 lost counts |
 | Edge rate through the input filter | N2 | FY6600 quadrature sweep into J2, push-pull 5 V | Counts exact at ≥ 1 MHz per channel |
+| Stray RS-232 cable in the encoder jack | ADR 0002 rule 9 | Plug a 6P4C cable from a MAX3232-class driver into J2 for 10 min | No damage; counts work after unplugging. If not, add a series resistor ahead of the ESD array |
 | Encoder 5 V short | N10, ADR 0005 | Short `+5V_ENC` while counting | No reset; fault LED within ~11 ms; counts resume |
 | I2C 3.3 V short | N10, ADR 0005 | Short `+3V3_I2C` | No reset (scope `+3V3`); fault LED on |
 | Port short and fault flag | F12, E03 | Enable a port, load it at 1.5 A, then short it | Px_FLT low; fault LED on; other port and core unaffected |
