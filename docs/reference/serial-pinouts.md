@@ -77,9 +77,11 @@ The doc calls it a "4-pin RJ11" and numbers the pins left to right, facing the p
 ## If RS-232 is ever needed: a dongle
 
 Not built (PRD D13). The carrier board has no RS-232 port. If a user with an RS-232-only
-controller asks, the plan is a small dongle on any USB-C accessory port:
+controller asks, the simplest answer since ADR 0008 is a stock USB-to-RS-232 adapter (FTDI or
+PL2303) on port B or C, with a 6P4C cable wired to the Argo Navis pinout below. A home-made
+dongle on port A, the TTL port, would also work:
 
-- USB-C plug carrying the port's 3.3 V TTL TX/RX on D+/D− (ADR 0002 rule 5), with a 5.1 kΩ Rd
+- USB-C plug carrying port A's 3.3 V TTL TX/RX on D+/D− (ADR 0002 rule 5), with a 5.1 kΩ Rd
   on CC so the port detects it.
 - MAX3232 transceiver in SOIC-16 (hand-solderable), run at 3.3 V from a small regulator on the
   port's switched 5 V. At 5 V its receiver output would put 5 V on the core's RX pin (ADR 0002
@@ -95,8 +97,8 @@ Researched 2026-12-07 from the authors' READMEs. The manuals (PDF) were not read
 AstroKeith projects built on a Raspberry Pi, and both link to a Nexus DSC Pro, which acts as the
 **USB host**. The Nexus host supports USB serial chips CP210x (iOptron), FT232x (ServoCAT Gen 3,
 SiTech) and PL2303 (iOptron, Meade). So the newer devices expect a USB host on the DSC side.
-Trunnion's accessory ports carry 3.3 V TTL serial, not USB, and the RP2350's one USB controller
-serves the console port (ADR 0002 rule 2).
+When this was written, Trunnion's accessory ports carried only 3.3 V TTL serial, and the RP2350's
+one USB controller serves the console port (ADR 0002 rule 2). ADR 0008 answers this below.
 
 **eFinder Lite mk2** ([repo](https://github.com/AstroKeith/eFinder_Lite_mk2),
 [product page](https://astrokeith.com/equipment/efinder/efinder-lite)):
@@ -119,18 +121,16 @@ serves the console port (ADR 0002 rule 2).
 - Its hand box is a Raspberry Pi Pico on USB to the Pi.
 - Power input not stated.
 
-**What this means for Trunnion:**
+**What this means for Trunnion** (decided in ADR 0008, 2026-12-07):
 
-- Neither device can plug into an accessory port with a stock cable and talk. Each can take
-  5 V from one.
-- Both have a TTL UART on the Pi's GPIO. ScopeDog already uses one; the eFinder mk1 did. A cable
-  from an accessory port (TTL on D+/D−) to those GPIO pins works electrically, but the eFinder
-  firmware would need to look for its DSC on the UART instead of USB.
-- The eFinder already talks to a Nexus DSC Pro and to SkySafari over WiFi. Trunnion standing in
-  for the Nexus over WiFi needs no new hardware, only the eFinder's WiFi protocol.
-- Taking these devices with a stock USB cable needs a USB host: TinyGo has none today, the
-  native port is the console, and PIO-USB on an accessory port needs about 27 Ω series resistors
-  (the ports have 330 Ω), 15 kΩ pull-downs and a whole PIO block.
+- Ports B and C are USB 2.0 host ports, served by an RP2040 bridge running TinyUSB behind a
+  CH334P hub. The eFinder plugs in with its stock cable, gets 5 V and data on one cable, and
+  needs no move to its Pi UART. ScopeDog's TTL-to-USB cable plugs in the same way.
+- The eFinder still probes for a Nexus DSC Pro (`:P#`). Trunnion acts like one, or the eFinder
+  firmware gets a Trunnion mode. That is firmware work, not a board change.
+- WiFi stays a fallback the eFinder already has, not the plan: the owner wants data on the
+  cable that powers the accessory.
+- Port A stays TTL serial, for the handset and its dock.
 
 ## Open questions
 

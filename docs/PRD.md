@@ -1,6 +1,15 @@
 # Trunnion — Product Requirements Document
 
-Dec 7, 2026 · @Aaron · Status: Draft v0.7
+Dec 7, 2026 · @Aaron · Status: Draft v0.8
+
+**Changes in v0.8.** Ports B and C become USB 2.0 host ports (owner, ADR 0008). The devices
+people own (eFinder Lite mk2, USB GoTo controllers, ScopeDog's cable) are USB devices that
+expect the DSC to be the host, and the owner wants the cable that powers an accessory to carry
+its data too, not WiFi. An RP2040 runs TinyUSB host in C behind a WCH CH334P hub and passes
+each serial device to the RP2350 over UART1. Port A stays TTL serial for the handset. The
+RP2350 keeps its native USB for wired BBox (F10) and flashing (F17), and keeps port power
+(F19). The main firmware stays TinyGo (D1); the bridge is a second, small image in C that
+ships inside Trunnion's UF2 (F12, F17, D7, D11, D13).
 
 **Changes in v0.7.** Port C is fitted on every board (owner). JLCPCB places all SMT parts
 (ADR 0007), so fitting it costs about $0.50 and no new part types, while fitting a 0.5 mm
@@ -118,7 +127,8 @@ which Phase 2's display cannot work without.
 &#91;embedded content: Trunnion roadmap · 4 phases, 3 gates\]
 
 Later phases add hardware only as accessories (handsets, an eFinder, perhaps a GoTo unit), which
-plug into the accessory ports the Phase 1 board already has (F12): two fitted, and room for a third.
+plug into the accessory ports the Phase 1 board already has (F12): port A for a handset, and
+ports B and C, USB host ports, for an eFinder and a GoTo controller.
 The core has no GPS; handsets carry one (F13).
 
 The carrier board and enclosure are a separate hardware track under `hardware/`. That track starts
@@ -143,7 +153,7 @@ for, built later.
 | F9 | Status LED shows power, WiFi up, and client connected; dimmable or off for dark sites | P0 |
 | F10 | USB CDC serial exposes the same BBox protocol and a debug console | P0 |
 | F11 | ASCOM Alpaca Telescope device (HTTP/JSON + UDP discovery): report RA/Dec and Alt/Az, take `SlewToCoordinatesAsync` as the push-to target (completes instantly, never slews), `SyncToCoordinates` as "add alignment point" (A2). Time and site come from the time and site service (F13). An LX200 subset serves the eFinder and SkySafari: position, sync (`:CM#`) as "add alignment point", and the site and time set commands. Which protocol leads in Phase 1.5 is D10 | P2 — Phase 1.5, needed by Phase 2 |
-| F12 | Three identical USB-C serial accessory ports (A, B, C), all fitted. Port C is kept for a later GoTo unit but takes any accessory. The ports carry serial, not USB: 5 V, GND, and UART TX and RX on the data pins, over any USB 2.0 C-to-C cable. Each has a switched, current-limited 5 V output sized for about 1 A, a CC line to detect an attached device, and its own fault flag. Any port takes a handset or an eFinder; the firmware tells them apart from the first bytes received. A docked handset uses the same signals on pogo pins (ADR 0002). Port C works like ports A and B, on a PIO UART. The board has no RS-232 port; an RS-232 device would use a MAX3232 dongle on a USB-C port, not built (D13) | P0 hardware, P2 firmware |
+| F12 | Three USB-C accessory ports, all fitted (ADR 0008). **Port A** ("HANDSET") carries 3.3 V TTL serial: 5 V, GND, and UART TX and RX on the data pins, over any USB 2.0 C-to-C cable; a docked handset uses the same signals on pogo pins (ADR 0002). **Ports B and C** ("USB") are USB 2.0 full-speed host ports, served by an RP2040 bridge through a hub; they take USB serial devices (CDC-ACM, FTDI, CP210x, CH34x, PL2303) such as an eFinder, a USB GoTo controller or a later GoTo unit of ours, with a stock cable. Each port has a switched, current-limited 5 V output sized for about 1 A, a CC line to detect an attached device, and its own fault flag. The board has no RS-232 port; an RS-232 device would use a stock USB-to-RS-232 adapter on port B or C (D13) | P0 hardware, P2 firmware |
 | F13 | Time and site service: UTC time, latitude, longitude and elevation, set by whichever source is connected. Sources: SkySafari's "Set Time and Location" on connect (LX200 set commands), a handset's GPS, an eFinder, or the web UI. The core has no GPS and no battery-backed clock, so it starts each session without time and says so. The last site is saved in flash | Firmware Phase 1.5; GPS hardware on handsets |
 | F14 | Atmospheric refraction correction from a standard formula (Bennett/Saemundsson class), scaled by pressure estimated from the site elevation and a default temperature editable in the web UI; no weather sensor | P0 for 1.5 |
 | F15 | Power bank keep-alive: a GPIO-switched load draws short current pulses on the USB supply so a power bank does not turn off under Trunnion's low draw. Pulse current, length and interval are settings; the pulses count toward the N6 average | P0 (hardware and firmware) |
@@ -231,9 +241,10 @@ Trunnion from Phase 1.5.
 ## Hardware architecture
 
 Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input protection, a power
-stage, two USB-C accessory ports (room for a third, unpopulated), a WiFi reset button and an I2C
-expansion header. Pin assignments are in ADR 0002. The Pico 2 W is socketed or castellated, not
-redesigned around a bare RP2350, so the RF section stays pre-certified.
+stage, three USB-C accessory ports (one TTL serial, two USB host through an RP2040 bridge), a WiFi
+reset button and an I2C expansion header. Pin assignments are in ADR 0002. The Pico 2 W is
+socketed or castellated, not redesigned around a bare RP2350, so the RF section stays
+pre-certified.
 
 | Block | Choice | Rationale |
 | --- | --- | --- |
@@ -243,7 +254,7 @@ redesigned around a bare RP2350, so the RF section stays pre-certified.
 | 5 V on GPIO | Rely on RP2350's 5 V tolerance only with IOVDD powered; series resistors cover power-sequencing faults | Raspberry Pi rates RP2350 GPIO 5 V-tolerant as of the A4 stepping, only while the chip is powered |
 | Encoder connectors | Match the existing StarMaster harness: 8P8C modular jack, pinout TBD. A 6P4C phone-style plug fits an 8P8C jack, so label the jacks (ADR 0002) | No re-cabling the scope; measure before layout |
 | Power | USB-C 5 V in (also USB data for flashing and the console), plus 7–16 V barrel via a 3 A synchronous buck, diode-ORed with USB 5 V; reverse-polarity protection. The core (Pico VSYS, encoder 5 V) is fed through an ideal diode with a hold-up capacitor (encoders need ≥ 4.5 V); Pico VSYS accepts 1.8–5.5 V. The USB-C input's CC lines are read to learn the power bank's advertised current. No USB PD (ADR 0003) | Power bank or scope battery; a 12 V battery covers the core plus all accessories; an accessory's dip cannot reset the core |
-| Accessory ports | 3× USB-C carrying serial (F12), all fitted, each with a load switch (≈ 1 A, fault flag), CC detect, series resistors and ESD protection | Handsets, an eFinder and a later GoTo unit without a new board; cheap cables everyone owns |
+| Accessory ports | 3× USB-C, all fitted (F12): port A TTL serial with series resistors; ports B and C USB 2.0 host through an RP2040 (TinyUSB) and a CH334P hub (ADR 0008). Each with a load switch (≈ 1 A, fault flag), CC detect and ESD protection | Handsets, an eFinder and a GoTo controller without a new board; stock cables for the USB devices people own |
 | GPS | None on the core; handsets carry one (F13) | The core box sits low on the rocker with a poor sky view, and only handset users need it |
 | Controls | Recessed WiFi reset button (F18); no power switch | Recovery without a laptop |
 | Expansion header | I2C header (3.3 V, GND, SDA, SCL), unpopulated | A temperature/pressure/humidity sensor can be added later (e.g. dew warning) at near-zero board cost |
@@ -251,7 +262,7 @@ redesigned around a bare RP2350, so the RF section stays pre-certified.
 | Indicator | One red LED with PWM dimming, plus off | Dark adaptation |
 | Enclosure | 3D-printed ABS, mounts to the rocker box | Owner prints ABS reliably |
 
-Ports A and B each take one of the RP2350's two hardware UARTs. Port C uses a PIO UART.
+Port A takes UART0. UART1 links to the RP2040 bridge that serves ports B and C (ADR 0008).
 USB CDC (F10) does not need one. ADR 0002 gives the full pinout and the carrier board rules
 (antenna keep-out, USB and BOOTSEL pads, USB-C crossover).
 
@@ -306,19 +317,19 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 | D1 | Firmware stack | Pico SDK in plain C; TinyGo; Rust/embassy; MicroPython | TinyGo (decided: owner prefers Go). One-weekend spike first: PIO quadrature counting, AP mode, TCP BBox server, 50 phone reconnects with no hang or lost count; also check flash settings and reboot-to-bootloader over USB. Spike fails → the Pico SDK in C (owner; MicroPython ruled out: its garbage collector conflicts with N4 and the no-allocation rule). The Pico 2 W hardware is not in question | Before Phase 1 coding |
 | D2 | Encoder count per rev | 10,000 vs 40,000 | Measure on the scope (see above) | Before Phase 1 bench test |
 | D3 | Physical inputs | None (app only); 2 buttons on eyepiece module; joystick; modular handsets | **Decided: modular.** Inputs live on optional handsets the observer chooses (knob, keypad, buttons); the core has only a WiFi reset button (F18). One reference handset first; others can follow from a documented handset protocol | Decided (hardware interaction spec) |
-| D4 | Handset link | Wired UART on accessory port; WiFi/BLE remote; I2C over long cable | **Decided:** a smart handset with its own MCU, on a USB-C serial accessory port (F12), docked or on a cable. Phone apps can use the same protocol over WiFi. Bluetooth LE later, only if asked for: the radio supports it, but SkySafari does not use it | Decided (hardware interaction spec) |
+| D4 | Handset link | Wired UART on accessory port; WiFi/BLE remote; I2C over long cable | **Decided:** a smart handset with its own MCU, on the USB-C serial accessory port, port A (F12), docked or on a cable. Phone apps can use the same protocol over WiFi. Bluetooth LE later, only if asked for: the radio supports it, but SkySafari does not use it | Decided (hardware interaction spec) |
 | D5 | Display type (per handset) | SSD1306 mono OLED + red filter; colour OLED driven red-only; red LED segments | Prototype two; dark adaptation decides, measured at the eyepiece | Phase 2 prototype |
 | D6 | Time and site source | From SkySafari over LX200; GPS module; manual entry in web UI | **Decided (changed in v0.3):** no GPS on the core. Any connected source sets time and site (F13); handsets carry the GPS | Decided |
-| D7 | Plate-solver interface | LX200 sync (`:CM#`) over accessory UART or TCP; custom protocol | **eFinder decided:** LX200 over an accessory port. Checked in eFinder Lite mk2 source: it reads site, time and position, and syncs with `:Sr`/`:Sd`/`:CM#`. A small eFinder patch moves it from USB to its Pi UART and pushes its GPS site and time. Other solvers (PiFinder) still to check | Phase 3 start |
+| D7 | Plate-solver interface | LX200 sync (`:CM#`) over accessory UART or TCP; custom protocol | **eFinder decided:** LX200 over an accessory port. Checked in eFinder Lite mk2 source: it reads site, time and position, and syncs with `:Sr`/`:Sd`/`:CM#`. Since v0.8 it plugs into port B or C with its stock USB cable (ADR 0008); no move to its Pi UART. To answer its Nexus probe (`:P#`), Trunnion acts like a Nexus DSC Pro, or the eFinder (GPL-3.0) gets a Trunnion mode that also pushes its GPS site and time. Other solvers (PiFinder) still to check | Phase 3 start |
 | D8 | Pinout | Choose pins ad hoc; derive from an inventory | **Decided: ADR 0002** (`docs/adr/0002-pinout-pico2w-carrier.md`), from the inventory in the hardware interaction spec; pin functions and the antenna keep-out still to check against the Pico 2 W datasheet. Original recommendation: derive from a hardware interface inventory: every component across all phases (encoders, GPS, accessory port, display, buttons, power, keep-alive load, LED, I2C header) and the signals each needs. First revisit the long-term hardware UI/UX (display, buttons, LEDs, connectors, enclosure controls across all phases) so the board needs no respin for later phases. The inventory then drives the KiCad files and the firmware's single hardware-facts file in parallel; record it as an ADR | Before any Phase 1 code and before the carrier board track |
 | D9 | Phase for station mode (F6) | Phase 1.5; Phase 2 | AP mode only in Phase 1 (decided). Station mode first needs a way to find the device's IP with no display and no Bluetooth app (owner rule). Candidates: Alpaca UDP discovery (Phase 1.5, F11), mDNS name, USB console, router reservation. Alpaca discovery suggests pairing station mode with Phase 1.5 (*inference*). Pick when Phase 1 ships | Phase 1 ship |
 | D10 | Phase 1.5 protocol | Alpaca first; LX200 first; both | **LX200 first, then Alpaca (owner).** LX200 serves the eFinder, handset-less SkySafari alignment and time and site, and lets Trunnion feed ScopeDog (D11). Alpaca follows for discovery and a richer API | Decided |
-| D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port C with its own MCU, drivers and motor power; the core sends targets and rates. Standing in for the DSC behind a ServoCAT-class controller (v0.5) was dropped in v0.6: those controllers are no longer sold, and it would need RS-232 (D13). Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
+| D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port B or C (USB, v0.8) with its own MCU, drivers and motor power; the core sends targets and rates. Standing in for the DSC behind a ServoCAT-class controller (v0.5) was dropped in v0.6: those controllers are no longer sold, and it would need RS-232 (D13). Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
 | D12 | Power budget | All ports share the rail and the user debugs brownouts; a lower-current handset port; USB PD at 9 V plus a firmware power manager; shared rail plus core hold-up, a 3 A buck and warnings | **Decided: ADR 0003.** Shared 5 V rail with 1 A per port; the core rides through dips on a diode and hold-up capacitor; the 7–16 V buck is sized for 3 A; the firmware staggers port enables and warns (F19). No USB PD unless measured draw or users' brownouts demand it | Decided; bench-check the eFinder's draw before layout |
-| D13 | RS-232 devices (ServoCAT, Argo Navis, Sky Commander) | 6P4C RS-232 footprint on port C (v0.5); a dongle on a USB-C port; not supported | **Decided v0.6: not supported on the board (owner).** v0.5's port C footprint is removed: the controllers it served are no longer sold, newer ones are USB first, and visual push-to needs no serial port. If an RS-232 device ever matters, build a dongle that plugs into a USB-C port: a USB-C plug with a 5.1 kΩ Rd on CC so the port detects it, a MAX3232 (SOIC-16, hand-solderable) run at 3.3 V from a small regulator on the port's 5 V so no 5 V reaches the core's RX pin, and a 6P4C jack with the Argo Navis pinout. Copying the Argo Navis jack lets a ServoCAT owner's Argo Navis cable fit; no single jack matches all three devices (`docs/reference/serial-pinouts.md`). Dongles are easy to lose or break, so this is for a corner case only | Only if a user with an RS-232-only controller asks |
+| D13 | RS-232 devices (ServoCAT, Argo Navis, Sky Commander) | 6P4C RS-232 footprint on port C (v0.5); a dongle on a USB-C port; not supported | **Decided v0.6: not supported on the board (owner).** Since v0.8 a stock USB-to-RS-232 adapter (FTDI or PL2303) on port B or C covers them, with a 6P4C cable wired to the Argo Navis pinout; the MAX3232 dongle below would now fit port A only. v0.5's port C footprint is removed: the controllers it served are no longer sold, newer ones are USB first, and visual push-to needs no serial port. If an RS-232 device ever matters, build a dongle that plugs into a USB-C port: a USB-C plug with a 5.1 kΩ Rd on CC so the port detects it, a MAX3232 (SOIC-16, hand-solderable) run at 3.3 V from a small regulator on the port's 5 V so no 5 V reaches the core's RX pin, and a 6P4C jack with the Argo Navis pinout. Copying the Argo Navis jack lets a ServoCAT owner's Argo Navis cable fit; no single jack matches all three devices (`docs/reference/serial-pinouts.md`). Dongles are easy to lose or break, so this is for a corner case only | Only if a user with an RS-232-only controller asks |
 
 The bias here is to decide D1, D2 and D8 first and defer D3–D7 until Phase 1 hardware works. None of
-D4–D7 changes the Phase 1 board, because the two accessory ports (F12) and the expansion header
+D4–D7 changes the Phase 1 board, because the accessory ports (F12) and the expansion header
 already cover them, and the GPS lives on handsets.
 
 ## Risks, scope and acceptance

@@ -87,8 +87,9 @@ The owner set or accepted every band.
   Full port drivers come with the first accessory (Phase 1.5).
 - Accessory port bring-up test (owner, E03): proves the carrier board's ports work before any
   accessory exists.
-- Carrier board hardware for every phase, per ADR 0002: two USB-C serial accessory ports (F12) plus
-  room for a third, unpopulated, power input CC read, I2C header. Pull-downs keep every port off
+- Carrier board hardware for every phase, per ADR 0002 and ADR 0008: three USB-C accessory ports
+  (F12; port A TTL serial, ports B and C USB host through an RP2040 bridge), power input CC read,
+  I2C header. Pull-downs keep every port off
   until the firmware turns it on.
 - Compute and RAM benchmark in the E01 spike, so later phases (alignment fit, catalog filters,
   several clients) are known to fit before we build on TinyGo.
@@ -103,7 +104,7 @@ The owner set or accepted every band.
   cable; they carry the display, controls, audio and the GPS. On-device lookup by catalog number or
   common name, filters, imported lists, sites, horizon and cloud masks, all usable with no phone.
   Phone apps may use the handset protocol over WiFi.
-- eFinder over LX200 on an accessory port, with a small eFinder patch (Phase 3).
+- eFinder over LX200 on a USB host port (B or C) with its stock cable (Phase 3, ADR 0008).
 - Carrier board and enclosure: a separate hardware track under `hardware/`. Can start now that the
   pinout is chosen (ADR 0002), after the datasheet check. Goal: no board respin for later phases.
 
@@ -157,7 +158,7 @@ The owner set or accepted every band.
 | **Device status** | What the LED and web page show (F9) | booting, AP up, client connected, fault | Status service |
 | **Settings change** | Notice that the configuration changed: the active profile or any saved device setting. Every client session drops on it (owner: one rule for every change, simple and safe); counts are kept, so SkySafari reconnects with its alignment intact. The LED, WiFi and keep-alive re-read their settings. Phase 2 may add other notice kinds | profile switched, device setting saved | Settings store (E02), RAM |
 | **Hardware facts** | Pin assignments (ADR 0002), PIO programs, clocks (D8) | — | One source file per kind |
-| **Accessory port** | One of the USB-C serial ports (A, B and C, all fitted; C kept for a later GoTo unit): UART, switched 5 V, CC detect, fault flag (F12) | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps all three unpowered unless a later phase enables them |
+| **Accessory port** | One of the three USB-C ports (F12): A is TTL serial (UART), B and C are USB host ports through the RP2040 bridge (ADR 0008). Each has switched 5 V, CC detect and a fault flag | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps all three unpowered unless a later phase enables them |
 | **Handset** *(Phase 2)* | Optional smart controller with its own MCU, on a port or over WiFi | — | Handset protocol (to be specified) |
 | **Time and site** *(Phase 1.5)* | UTC time, latitude, longitude, elevation, with the source that set it (F13) | unknown, set | Time and site service, RAM; last site in the settings record |
 | **Alignment point** *(Phase 1.5)* | One sync: encoder counts plus the true sky position | added, flagged, deleted | Alignment model, RAM; structural terms per telescope profile |
@@ -170,7 +171,7 @@ The owner set or accepted every band.
 | USB host (laptop) | BBox, debug console and firmware flashing over USB | Any BBox app / developer |
 | Phone browser | Web UI (E02) | User's browser |
 | Carrier board track | Pinout (ADR 0002), keep-alive load, power stage, accessory ports | Owner, `hardware/` |
-| eFinder *(Phase 3)* | LX200 over an accessory port, ≈ 1 A at 5 V | eFinder Lite mk2 project (patch needed) |
+| eFinder *(Phase 3)* | LX200 over a USB host port, ≈ 1 A at 5 V | eFinder Lite mk2 project (answer its Nexus probe, or a Trunnion mode) |
 | Handsets *(Phase 2)* | Handset protocol over an accessory port or WiFi | This project, or third parties |
 | Bench harness | Flash/reset, simulated encoder edges, BBox queries, scope readings | This initiative, `tools/` |
 | CYW43 driver and TCP/IP stack | WiFi, DHCP, sockets | `soypat/cyw43439`, `soypat/seqs` |
@@ -279,7 +280,9 @@ Saved for this epic:
   held by dead or half-open TCP sessions (INV-6), and never reset counts on reconnect, so
   SkySafari's alignment survives.
 - Accessory port bring-up test (owner): on the carrier board, the bench harness powers each
-  port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX.
+  port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX:
+  directly on port A, and through a minimal bridge image and a looped USB serial adapter on
+  ports B and C (ADR 0008).
   Needs a carrier board from the hardware track; runs on the bench, not in the field.
 - Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off;
   the device must signal or load USB so the bank stays on and keeps delivering power.
@@ -293,7 +296,7 @@ Saved for this epic:
 | OQ-3 | **Station mode phase (D9):** Phase 1.5 or 2 | Owner | Phase 1 ship |
 | OQ-4 | **Counts per rev (D2):** measure 10,000 vs 40,000 on the reference scope | Owner | Before E01 bench test |
 | OQ-5 | **TinyGo spike (D1):** if the E01 spike fails, switch to the Pico SDK in C (owner; MicroPython ruled out by its garbage collector). The Pico 2 W hardware is not in question | E01 | End of E01 spike |
-| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C serial accessory ports (all fitted since PRD v0.7), WiFi reset button, no GPS on the core | Owner | Resolved |
+| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C accessory ports (all fitted since PRD v0.7; B and C USB host since v0.8), WiFi reset button, no GPS on the core | Owner | Resolved |
 | OQ-7 | **SkySafari alignment bench checks:** does SkySafari add its own local offset on top of a sync; what rule starts a new alignment; does its Alpaca connection send time and site like LX200 | Owner, at the bench | Before Phase 1.5 alignment work |
 | OQ-8 | **Decided — N6 split:** N6 covers the core's own draw; accessory power (eFinder ≈ 1 A) is counted separately; OKR-5 runtime is measured with no accessories | Owner | Decided |
 

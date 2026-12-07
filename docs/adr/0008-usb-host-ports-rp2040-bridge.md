@@ -3,7 +3,8 @@
 - Status: proposed
 - Date: 2026-12-07
 - Requirements: F10, F12, F17, F19, N5, N9, D8, D11
-- Changes: ADR 0002 (rule 7 and the port C and port B pins), PRD F12
+- Changes: ADR 0002 (rules 5–8, the GP5–GP10 pins, PIO use), PRD F12 (v0.8), CLAUDE.md (bridge
+  firmware rules), the carrier-board design doc
 
 ## Context
 

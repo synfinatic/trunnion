@@ -3,6 +3,8 @@
 Trunnion: open-source digital setting circles firmware for the Raspberry Pi Pico 2 W
 (RP2350 + CYW43439), written in Go and built with TinyGo. Phase 1 is a WiFi encoder
 gateway: two quadrature encoders → BBox/Tangent protocol over TCP → SkySafari.
+A second, small image in C runs on the carrier board's RP2040 USB bridge (`bridge/`,
+ADR 0008).
 
 Requirements live in `docs/PRD.md`. Cite IDs (F1–F18, A1–A7, N1–N10, D1–D11) in commits,
 tests and comments when work traces to a requirement. Don't restate the PRD here.
@@ -112,6 +114,22 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
 - No new third-party dependencies without asking. Expected ones: `tinygo.org/x/drivers`,
   `github.com/soypat/cyw43439`, `github.com/soypat/seqs`.
 
+## Bridge firmware (`bridge/`, C)
+
+The RP2040 on the carrier board is the USB host for ports B and C (ADR 0008). Its
+firmware is the only C in the project.
+
+- C on the Pico SDK (BSD-3-Clause) and TinyUSB (MIT); no other dependencies without
+  asking. The main firmware stays TinyGo (ADR 0001).
+- Keep it thin: USB host to framed byte streams on the link, attach events and status.
+  Device matching and every protocol stay in Go on the RP2350.
+- The link framing is plain C with no SDK includes, tested on the host with a standard
+  C compiler, red → green → refactor like the Go code. It has a fuzz target too. The Go
+  side of the link gets Go tests and a fuzz test against fakes.
+- Embedded rules apply: no allocation after init, bounded buffers, a watchdog, no
+  logging from the data path. Pin numbers live in one header file.
+- The bridge image ships inside Trunnion's UF2; the RP2350 flashes it over SWD (F17).
+
 ## Licensing
 
 Two licenses, split by directory:
@@ -151,8 +169,9 @@ that includes indirect dependencies and vendored or copied code.
   `// SPDX-License-Identifier: GPL-3.0-or-later` followed by a blank line (so it
   is not read as the package doc). Scripts, `Makefile` and YAML put
   `# SPDX-License-Identifier: GPL-3.0-or-later` on line 1 (line 2 after a `#!`).
-  The `goheader` linter enforces it for Go. Code copied from elsewhere keeps its
-  original tag and copyright too.
+  The `goheader` linter enforces it for Go. C and header files in `bridge/` put
+  `// SPDX-License-Identifier: GPL-3.0-or-later` on line 1. Code copied from elsewhere
+  keeps its original tag and copyright too.
 - Don't paste code from Stack Overflow (CC BY-SA), forums or datasheets' example
   code without confirming its license and keeping its attribution.
 

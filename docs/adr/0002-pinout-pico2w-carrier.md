@@ -17,6 +17,9 @@
   USB-C port (D13). No pin moved.
 - Revised 2026-12-07 for PRD v0.7: port C is fitted on every board (owner), since JLCPCB places
   all SMT parts (ADR 0007). Rule 7 changes; no pin moved.
+- Revised 2026-12-07 for ADR 0008 and PRD v0.8: ports B and C become USB host ports, served by
+  an RP2040 bridge. GP5–GP7 move from port C to the bridge (SWD and RUN), GP8/GP9 become the
+  bridge link, and GP10 is spare. Port power pins don't move. Rules 5, 6, 7 and 8 change.
 
 ## Context
 
@@ -29,13 +32,12 @@ OQ-6. Its owner decisions that shape the pins:
 
 - The physical UI is modular. Displays, knobs, keypads and the audio buzzer live on optional smart handsets,
   not on the core, so the core needs no pins for them.
-- Two identical USB-C accessory ports carry serial, not USB: 5 V, GND, TX and RX on the data pins.
-  Either port
-  takes a handset or an eFinder. Each has a switched, current-limited 5 V output sized for about 1
-  A, a CC
-  detect line and its own fault flag.
-- The eFinder ([eFinder Lite mk2](https://github.com/AstroKeith/eFinder_Lite_mk2)) talks LX200 and connects
-  through an accessory port.
+- Accessory ports (ADR 0008 since 2026-12-07): port A carries 3.3 V TTL serial on its data pins
+  for the handset and its dock; ports B and C are USB 2.0 host ports, served by an RP2040 bridge,
+  for eFinders and USB GoTo controllers. Each port has a switched, current-limited 5 V output
+  sized for about 1 A, a CC detect line and its own fault flag.
+- The eFinder ([eFinder Lite mk2](https://github.com/AstroKeith/eFinder_Lite_mk2)) talks LX200 and plugs
+  into port B or C with a stock USB cable (ADR 0008).
 - A third accessory port, C, is fitted on every board (PRD v0.7). It is there for a GoTo motor
   accessory, which the owner deferred. A handset, an eFinder and a GoTo unit make three accessories,
   and adding a port later would mean a new board.
@@ -63,9 +65,8 @@ Constraints:
 
 - The Pico 2 W (RP2350A) exposes about 26 usable GPIO. GP23–25 and GP29 serve the CYW43439 and VSYS
   sensing.
-- The RP2350 has two hardware UARTs, one for each of ports A and B. Port C uses a PIO UART. There
-  are 12 PIO
-  state machines.
+- The RP2350 has two hardware UARTs: UART0 serves port A and UART1 the link to the USB bridge
+  (ADR 0008). There are 12 PIO state machines.
 - GP0–25 tolerate 5.5 V only while the 3.3 V I/O supply is up; unpowered, the limit is 3.63 V. The
   ADC pins
   (GP26–29) are not 5 V tolerant (RP2350 datasheet, Tables 1673, 1674, 1680).
@@ -103,9 +104,9 @@ Assign GPIO by board edge:
 - accessory ports on the left edge,
 - only slow on/off signals at the antenna end.
 
-Ports A and B get hardware UARTs. Port C gets a PIO UART; it behaves the same to the rest of the
-firmware, behind
-the same port interface. The core has no GPS.
+Port A gets UART0. UART1 is the link to the RP2040 bridge, which serves ports B and C as USB
+host ports (ADR 0008); their devices reach the rest of the firmware through the same port
+interface. The core has no GPS.
 
 | GPIO | Module pin | Function | Notes |
 | --- | --- | --- | --- |
@@ -113,10 +114,10 @@ the same port interface. The core has no GPS.
 | GP2 | 4 | Port A CC detect | CC1 and CC2 tied, one 33–47 kΩ pull-up to 3.3 V, so a 5.1 kΩ Rd reads well under 0.8 V; low means a device is attached |
 | GP3 | 5 | Port A 5 V enable | load switch; external pull-down of 8.2 kΩ or less (E9), so the port is off at boot and in reset |
 | GP4 | 6 | Port A fault | load switch fault output, open drain, pull-up |
-| GP5 / GP6 | 7 / 9 | Port C TX / RX | PIO2 UART |
-| GP7 | 10 | Port C CC detect | as port A |
-| GP8 / GP9 | 11 / 12 | Port B TX / RX | UART1 |
-| GP10 | 14 | Port B CC detect | as port A |
+| GP5 / GP6 | 7 / 9 | Bridge SWCLK / SWDIO | flashes the RP2040 (ADR 0008); PIO2 while flashing |
+| GP7 | 10 | Bridge RUN | RP2040 reset; external pull-down of 8.2 kΩ or less, so the bridge stays in reset until firmware releases it |
+| GP8 / GP9 | 11 / 12 | Bridge link TX / RX | UART1, to the RP2040's UART (ADR 0008) |
+| GP10 | 14 | spare | test pad; can serve as UART1 CTS for the bridge link |
 | GP11 | 15 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less |
 | GP12 / GP13 | 16 / 17 | I2C expansion header SDA / SCL | I2C0; GP13 is at the keep-out edge, route inward |
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
@@ -134,9 +135,9 @@ PIO use, by block, because instruction memory is the limit, not state machines:
 
 - PIO0: the CYW43 driver (1 state machine), alone.
 - PIO1: both encoders (2 state machines, one shared 24-instruction program).
-- PIO2: the port C UART (TX and RX, 2 state machines), loaded when the firmware enables port C.
+- PIO2: the SWD programmer for the RP2040 bridge (ADR 0008), loaded only while flashing it.
 
-That is 5 of 12 state machines.
+That is 3 of 12 state machines in normal running.
 
 Carrier board rules that come with this pinout:
 
@@ -156,17 +157,17 @@ Carrier board rules that come with this pinout:
 4. Each power input CC line is read through a small series resistor (the ADC input is about 100 kΩ)
    and a small
    capacitor. A power bank holds CC at about 2 V at most, which is inside the ADC range.
-5. Each accessory port gets a USB-C crossover rule: the core transmits on D+ and receives on D-. A
-   handset or
-   eFinder receives on D+ and transmits on D-. The handset link spec must state this.
-6. Each accessory port has series resistors and ESD protection on TX and RX, and a current-limited
-   load switch
-   on 5 V.
-7. Port C is fitted like ports A and B. Its 5 V enable has a pull-down, so an idle port is off.
-   One enclosure, with three port openings.
+5. Port A gets a USB-C crossover rule: the core transmits on D+ and receives on D-. A handset
+   receives on D+ and transmits on D-. The handset link spec must state this. Ports B and C are
+   plain USB: D+ to D+, D- to D-.
+6. Port A has series resistors and ESD protection on TX and RX. Ports B and C have ESD on D+ and
+   D- and no series resistors at the socket. Every port has a current-limited load switch on 5 V.
+7. All three ports are fitted. Each 5 V enable has a pull-down, so an idle port is off. One
+   enclosure, with three port openings labelled A "HANDSET", B "USB" and C "USB" (ADR 0008).
 8. Every pull-down that must hold a pin low is external and 8.2 kΩ or less (E9). The firmware drives
    every port
-   enable low early in boot, before it enables any input on those pins.
+   enable low early in boot, before it enables any input on those pins. The bridge's RUN pin
+   (GP7) has one too, so the RP2040 stays in reset until the firmware releases it.
 9. The encoder jacks are 8P8C (owner). A 6P4C phone-style plug fits an 8P8C jack and touches
    contacts 2–7, so label the jacks on the enclosure. Each encoder line has a 220 Ω series
    resistor ahead of its ESD clamp, so a stray RS-232 cable there does no harm (ADR 0006).
@@ -174,11 +175,11 @@ Carrier board rules that come with this pinout:
 ## Consequences
 
 - No pins are needed for any display, knob, keypad or buzzer. Later phases add handsets, not board revisions.
-- There are no spare GPIO. A new input means a revision of this ADR, sharing a fault pin (and
-  accepting the
-  power cycling), or an I2C expander on the expansion header.
+- One GPIO is spare, GP10 (ADR 0008). Beyond that, a new input means a revision of this ADR,
+  sharing a fault pin (and accepting the power cycling), or an I2C expander on the expansion
+  header.
 - Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
-  ports instead of two.
+  ports instead of two. The USB bridge on ports B and C adds about $2.50–3 (ADR 0008).
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may
   power the
   core through the 12 V input.
