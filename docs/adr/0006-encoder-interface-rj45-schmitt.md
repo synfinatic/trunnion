@@ -14,10 +14,10 @@ StarMaster-style harnesses with Y-cables to the two encoders.
 
 - **Connector:** one 8P8C (RJ-45) jack with the Nexus DSC pinout: 1 Az B, 2 +5 V, 3 Az A, 4 GND, 5
   Alt B, 6 +5 V, 7 Alt A, 8 GND. Runner-up: two RJ-11 jacks, one per axis.
-- **Input chain, per line:** a 10 kΩ pull-up to `+5V_ENC`, an SRV05-4 ESD array at the jack, then 1
-  kΩ in series and 47 pF to GND (corner ≈ 3.4 MHz), then a Nexperia 74LVC2G17GW Schmitt buffer at
-  3.3 V into the GPIO. Its inputs tolerate 5.5 V, including when unpowered. Runner-up: series
-  resistor plus clamp diodes straight into the GPIO.
+- **Input chain, per line:** a 10 kΩ pull-up to `+5V_ENC` at the jack, 220 Ω (0805) in series,
+  an SRV05-4 ESD array, then 1 kΩ in series and 47 pF to GND (corner ≈ 3.4 MHz), then a
+  Nexperia 74LVC2G17GW Schmitt buffer at 3.3 V into the GPIO. Its inputs tolerate 5.5 V,
+  including when unpowered. Runner-up: series resistor plus clamp diodes straight into the GPIO.
 - **Supply:** `+5V_ENC` comes from a TPS2553 limited to about 300 mA (ADR 0005).
 
 ## Consequences
@@ -27,4 +27,8 @@ StarMaster-style harnesses with Y-cables to the two encoders.
 - The GPIO never sees 5 V, and the Schmitt inputs clean up slow edges on long cables (N1).
 - The filter keeps margin above N2's 1 MHz. Open-collector encoders with 10 kΩ pull-ups will be
   slower; the bench check covers it.
-- Two SOT-363 buffers and one ESD array, about $0.15.
+- The 220 Ω resistor limits current into the ESD array from a 6P4C RS-232 cable pushed into the
+  8P8C jack by mistake (ADR 0002 rule 9): under about 40 mA at ±12 V, which the array and the
+  encoder rail absorb indefinitely. It also limits ESD surge current. With the pull-up on the
+  jack side it forms no divider with open-collector encoders.
+- Two SOT-363 buffers, one ESD array and four resistors, about $0.15.

@@ -171,8 +171,8 @@ Carrier board rules that come with this pinout:
    every port
    enable low early in boot, before it enables any input on those pins.
 9. The encoder jacks are 8P8C (owner). A 6P4C phone-style plug fits an 8P8C jack and touches
-   contacts 2–7, so label the jacks on the enclosure. A stray RS-232 cable there is a bench check
-   for the encoder input protection, not a design driver.
+   contacts 2–7, so label the jacks on the enclosure. Each encoder line has a 220 Ω series
+   resistor ahead of its ESD clamp, so a stray RS-232 cable there does no harm (ADR 0006).
 
 ## Consequences
 

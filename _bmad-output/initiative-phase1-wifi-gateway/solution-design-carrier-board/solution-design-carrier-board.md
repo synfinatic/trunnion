@@ -64,8 +64,8 @@ and the accessory ports. This design is complete enough to start the KiCad schem
 - **Every power output** goes through a TPS2553 current-limited switch: ports A, B and C, the
   encoder 5 V and the I2C 3.3 V. Any fault flag lights one dim red fault LED in hardware
   ([ADR 0005](../../../docs/adr/0005-current-limited-outputs-fault-led.md)).
-- **The encoders** plug into one RJ-45 with the Nexus DSC pinout. Each line passes through ESD
-  protection, a pull-up, a 1 kΩ + 47 pF filter and a 74LVC2G17 Schmitt buffer
+- **The encoders** plug into one RJ-45 with the Nexus DSC pinout. Each line has a pull-up, a
+  220 Ω series resistor, ESD protection, a 1 kΩ + 47 pF filter and a 74LVC2G17 Schmitt buffer
   ([ADR 0006](../../../docs/adr/0006-encoder-interface-rj45-schmitt.md)).
 - **The keep-alive load** is two 50 Ω resistors behind one MOSFET on the USB input. A shunt
   jumper picks 100 mA or 200 mA.
@@ -278,6 +278,7 @@ builder solders it by hand (ADR 0007).
 | Hold-up capacitor | ~2 mF total, polymer, ≥ 10 V [ASSUMPTION: sized at layout from the measured dip, ADR 0003] | Aluminium electrolytic | Polymer keeps its ESR and capacitance at −10 °C (N8) | unverified | JLC |
 | ESD arrays (input data/CC, each port, encoders) | SRV05-4, SOT-23-6 | ST USBLC6-2SC6 | One part per 4-signal group | C384887, Ext. Confirm ≤ 5 pF | JLC |
 | Current-limited switch (×5) | TI TPS2553DBVR | TI TPS2065CDBVR (fixed 1.3 A min) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking | C55266, Ext, ~$0.23 | JLC |
+| Encoder series resistor (×4) | 220 Ω, 0805 | 100 Ω | Limits current into the ESD array from a stray RS-232 cable (±12 V → under 40 mA) and from ESD. 0805 so a strike can't arc across it | Basic | JLC |
 | Encoder buffer (×2) | Nexperia 74LVC2G17GW, SOT-363 | TI SN74LVC2G17DBVR (clone Ioff unverified) | Inputs tolerate 5.5 V even unpowered | C80500, ~$0.05 | JLC |
 | Encoder connector | RJ-45 8P8C through-hole, no magnetics | — | Owner. Nexus pinout | C2683357 or C7205133, unverified | builder |
 | Keep-alive FET | AO3400A, SOT-23 | DMG3404L | Logic-level gate. Basic part | C20917, **Basic** | JLC |
@@ -310,6 +311,10 @@ noted on the sheet:
 The encoder input filter is 1 kΩ in series and 47 pF to GND at the buffer: τ = 47 ns, corner
 ≈ 3.4 MHz, above N2's 1 MHz. The pull-ups are 10 kΩ to `+5V_ENC`, so open-collector encoders
 work and an unplugged jack reads idle high.
+
+Each line also has 220 Ω in series between the pull-up node and the ESD array (ADR 0002 rule 9).
+The pull-up sits on the jack side, so the resistor forms no divider with it. Only the clamp's few
+pF follow it, so it doesn't slow N2's edges.
 
 ## Net list by block
 
@@ -373,7 +378,7 @@ not fitted at assembly.
 
 | J2 pin | Raw net | Path | Buffered net | GPIO |
 | --- | --- | --- | --- | --- |
-| 1 | `AZ_B_RAW` | 10 kΩ to `+5V_ENC`, SRV05-4, 1 kΩ, 47 pF, U5 B | `AZ_B` | **GP19** (pin 25) |
+| 1 | `AZ_B_RAW` | 10 kΩ to `+5V_ENC`, 220 Ω, SRV05-4, 1 kΩ, 47 pF, U5 B | `AZ_B` | **GP19** (pin 25) |
 | 2 | `+5V_ENC` | — | — | — |
 | 3 | `AZ_A_RAW` | same, U5 A | `AZ_A` | **GP18** (pin 24) |
 | 4 | `GND` | — | — | — |
@@ -463,8 +468,8 @@ board without port C.
    - ESD parts sit right at the receptacle pins.
 7. **Crossover:** tie both receptacle rows (A6+B6, A7+B7). Silkscreen "TX→D+ / RX←D−" beside each
    port, for whoever writes the handset link spec.
-8. **Encoders on the right edge:** the RJ-45 sits near GP18–21 but outside the antenna end. ESD
-   at the jack; the RC network and buffer next to the module.
+8. **Encoders on the right edge:** the RJ-45 sits near GP18–21 but outside the antenna end. The
+   220 Ω resistors and ESD at the jack; the RC network and buffer next to the module.
 9. **Heat:**
    - The keep-alive 2512 resistors go near J1 with copper for heat, away from the module and the
      buffers. JP1 must be reachable with the lid off.
@@ -535,7 +540,7 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | --- | --- | --- | --- |
 | Count integrity through the buffer and RC with the real harness | N1, INV-2 | 1,000 rotations per axis from the encoder simulator through the RJ-45 and the StarMaster cable | 0 lost counts |
 | Edge rate through the input filter | N2 | FY6600 quadrature sweep into J2, push-pull 5 V | Counts exact at ≥ 1 MHz per channel |
-| Stray RS-232 cable in the encoder jack | ADR 0002 rule 9 | Plug a 6P4C cable from a MAX3232-class driver into J2 for 10 min | No damage; counts work after unplugging. If not, add a series resistor ahead of the ESD array |
+| Stray RS-232 cable in the encoder jack | ADR 0002 rule 9 | Plug a 6P4C cable from a MAX3232-class driver into J2 for 10 min | No damage; counts work after unplugging; the encoder 5 V rail stays below 5.5 V |
 | Encoder 5 V short | N10, ADR 0005 | Short `+5V_ENC` while counting | No reset; fault LED within ~11 ms; counts resume |
 | I2C 3.3 V short | N10, ADR 0005 | Short `+3V3_I2C` | No reset (scope `+3V3`); fault LED on |
 | Port short and fault flag | F12, E03 | Enable a port, load it at 1.5 A, then short it | Px_FLT low; fault LED on; other port and core unaffected |
