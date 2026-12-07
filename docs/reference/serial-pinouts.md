@@ -89,6 +89,49 @@ controller asks, the plan is a small dongle on any USB-C accessory port:
 
 Dongles are easy to lose and break, which is why this stays a corner case.
 
+## USB-first devices: eFinder Lite mk2 and ScopeDog
+
+Researched 2026-12-07 from the authors' READMEs. The manuals (PDF) were not read. Both are
+AstroKeith projects built on a Raspberry Pi, and both link to a Nexus DSC Pro, which acts as the
+**USB host**. The Nexus host supports USB serial chips CP210x (iOptron), FT232x (ServoCAT Gen 3,
+SiTech) and PL2303 (iOptron, Meade). So the newer devices expect a USB host on the DSC side.
+Trunnion's accessory ports carry 3.3 V TTL serial, not USB, and the RP2350's one USB controller
+serves the console port (ADR 0002 rule 2).
+
+**eFinder Lite mk2** ([repo](https://github.com/AstroKeith/eFinder_Lite_mk2),
+[product page](https://astrokeith.com/equipment/efinder/efinder-lite)):
+
+- Pi Zero 2 W. A USB cable runs from the Nexus DSC Pro's USB port to the Pi's OTG port; the Pi is
+  the USB device. The mk1's USB/UART HAT is "not required" with recent Nexus DSC Pro firmware.
+- LX200 at 9600 8N1. "Will only work with a Nexus DSC Pro" (firmware later than 1.4.12).
+- Powered by the DSC over that cable, or from any 5 V USB supply. Current not stated.
+- With no Nexus found at boot it runs as "eFinder Live": plate-solves and sends the position to
+  SkySafari over WiFi (needs a GPS module). With a ServoCAT it reaches the Nexus DSC Pro over
+  WiFi; the docs give no port or protocol for that link.
+
+**ScopeDog** ([repo](https://github.com/AstroKeith/ScopeDog64),
+[system page](https://astrokeith.com/equipment/scopedog/), not read):
+
+- A DIY GoTo and tracking system for Dobsonians: Pi 4 or 5, stepper motors, an ASI camera for
+  plate solving. Not a commercial push-to product.
+- Encoders come from a Nexus DSC, "connected with a ttl to USB cable from TXD0 & RXD0" (UART3
+  since September 2024). The Pi's own GPIO UART drives a USB serial cable into the DSC's host port.
+- Its hand box is a Raspberry Pi Pico on USB to the Pi.
+- Power input not stated.
+
+**What this means for Trunnion:**
+
+- Neither device can plug into an accessory port with a stock cable and talk. Each can take
+  5 V from one.
+- Both have a TTL UART on the Pi's GPIO. ScopeDog already uses one; the eFinder mk1 did. A cable
+  from an accessory port (TTL on D+/D−) to those GPIO pins works electrically, but the eFinder
+  firmware would need to look for its DSC on the UART instead of USB.
+- The eFinder already talks to a Nexus DSC Pro and to SkySafari over WiFi. Trunnion standing in
+  for the Nexus over WiFi needs no new hardware, only the eFinder's WiFi protocol.
+- Taking these devices with a stock USB cable needs a USB host: TinyGo has none today, the
+  native port is the console, and PIO-USB on an accessory port needs about 27 Ω series resistors
+  (the ports have 330 Ω), 15 kΩ pull-downs and a whole PIO block.
+
 ## Open questions
 
 - ServoCAT's DSC-side port (the cable to Argo Navis/Sky Commander): pinout not in these docs.
