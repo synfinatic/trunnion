@@ -1,6 +1,10 @@
 # Trunnion — Product Requirements Document
 
-Dec 7, 2026 · @Aaron · Status: Draft v0.8
+Dec 7, 2026 · @Aaron · Status: Draft v0.9
+
+**Changes in v0.9.** Adds D14: a dew heater and power hub accessory, deferred until the
+core-to-handset protocol is designed. Its record is
+`_bmad-output/forge-dew-heater-accessory/forge-dew-heater-accessory.md`.
 
 **Changes in v0.8.** Ports B and C become USB 2.0 host ports (owner, ADR 0008). The devices
 people own (eFinder Lite mk2, USB GoTo controllers, ScopeDog's cable) are USB devices that
@@ -126,9 +130,10 @@ which Phase 2's display cannot work without.
 
 &#91;embedded content: Trunnion roadmap · 4 phases, 3 gates\]
 
-Later phases add hardware only as accessories (handsets, an eFinder, perhaps a GoTo unit), which
-plug into the accessory ports the Phase 1 board already has (F12): port A for a handset, and
-ports B and C, USB host ports, for an eFinder and a GoTo controller.
+Later phases add hardware only as accessories (handsets, an eFinder, perhaps a GoTo unit or a dew
+heater and power hub, D14), which plug into the accessory ports the Phase 1 board already has
+(F12): port A for a handset, and ports B and C, USB host ports, for an eFinder and a GoTo
+controller.
 The core has no GPS; handsets carry one (F13).
 
 The carrier board and enclosure are a separate hardware track under `hardware/`. That track starts
@@ -327,6 +332,7 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 | D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port B or C (USB, v0.8) with its own MCU, drivers and motor power; the core sends targets and rates. Standing in for the DSC behind a ServoCAT-class controller (v0.5) was dropped in v0.6: those controllers are no longer sold, and it would need RS-232 (D13). Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
 | D12 | Power budget | All ports share the rail and the user debugs brownouts; a lower-current handset port; USB PD at 9 V plus a firmware power manager; shared rail plus core hold-up, a 3 A buck and warnings | **Decided: ADR 0003.** Shared 5 V rail with 1 A per port; the core rides through dips on a diode and hold-up capacitor; the 7–16 V buck is sized for 3 A; the firmware staggers port enables and warns (F19). No USB PD unless measured draw or users' brownouts demand it | Decided; bench-check the eFinder's draw before layout |
 | D13 | RS-232 devices (ServoCAT, Argo Navis, Sky Commander) | 6P4C RS-232 footprint on port C (v0.5); a dongle on a USB-C port; not supported | **Decided v0.6: not supported on the board (owner).** Since v0.8 a stock USB-to-RS-232 adapter (FTDI or PL2303) on port B or C covers them, with a 6P4C cable wired to the Argo Navis pinout; the MAX3232 dongle below would now fit port A only. v0.5's port C footprint is removed: the controllers it served are no longer sold, newer ones are USB first, and visual push-to needs no serial port. If an RS-232 device ever matters, build a dongle that plugs into a USB-C port: a USB-C plug with a 5.1 kΩ Rd on CC so the port detects it, a MAX3232 (SOIC-16, hand-solderable) run at 3.3 V from a small regulator on the port's 5 V so no 5 V reaches the core's RX pin, and a 6P4C jack with the Argo Navis pinout. Copying the Argo Navis jack lets a ServoCAT owner's Argo Navis cable fit; no single jack matches all three devices (`docs/reference/serial-pinouts.md`). Dongles are easy to lose or break, so this is for a corner case only | Only if a user with an RS-232-only controller asks |
+| D14 | Dew heater and power hub | None; standalone dew controller; dew-only accessory; power and dew hub accessory | **Deferred (owner).** If taken up: a power and dew hub for Trunnion users who won't pay $225 for a DewMaster2. Promise: set it and forget it, clear optics until dawn and an honest battery figure. 12 V battery in; 5 identical PWM ports, each rated for a 2" eyepiece strap or a fan; an ambient temperature and humidity sensor; 2 temperature-probe ports; pre-heat at power-up; automatic mode with low/med/high override; 12 V feed to the core (N7). It meters the whole kit and shows time left at the current draw; the observer decides (no automatic rationing). No display or controls on the box: the handset is the universal control, so the handset protocol needs self-describing accessory channels (ASCOM Switch and ObservingConditions semantics). Comes after the handset. Rejected: Alpaca exposure, a dew-only box, an own display. Link to the core (WiFi, or a USB serial device on port B or C since v0.8) and ground path still open. Record: `_bmad-output/forge-dew-heater-accessory/forge-dew-heater-accessory.md` | When designing the core-to-handset protocol (Phase 2) |
 
 The bias here is to decide D1, D2 and D8 first and defer D3–D7 until Phase 1 hardware works. None of
 D4–D7 changes the Phase 1 board, because the accessory ports (F12) and the expansion header
