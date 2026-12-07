@@ -77,4 +77,4 @@ The doc calls it a "4-pin RJ11" and numbers the pins left to right, facing the p
 
 - ServoCAT's DSC-side port (the cable to Argo Navis/Sky Commander): pinout not in these docs.
 - Gen 3 ServoCAT: not covered.
-- Which device Trunnion's serial jack should imitate.
+- Which device Trunnion's serial jack should imitate: **decided, Argo Navis** (PRD D13, ADR 0002).

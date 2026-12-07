@@ -3,12 +3,15 @@
 - Status: accepted; checked against the RP2350 datasheet (Release 9) and Pico 2 W datasheet
   (Release 3) on 2026-12-06
 - Date: 2026-12-06
-- Requirements: D8, OQ-2, OQ-6, OQ-1, F1, F9, F10, F12, F13, F15, F17, F18, N6, N7
+- Requirements: D8, D11, D13, OQ-2, OQ-6, OQ-1, F1, F9, F10, F12, F13, F15, F17, F18, F19, N6, N7
 - Revised 2026-12-06 (before first commit): third accessory port, unpopulated; every spare pin used.
 - Revised 2026-12-06 after the datasheet check: PIO block placement, E9 resistor values, TP2/TP3 order,
   antenna keep-out size, 5 V input rule. No pin moved.
 - ADR 0003 settles the power budget and replaces the statement below that power capacity is
   unknown on the 12 V barrel input. No pin moved.
+- Revised 2026-12-06 for PRD v0.5: port C gets a second, alternate footprint, a 6P4C RS-232 jack
+  for GoTo controllers such as ServoCAT, with an Argo Navis-compatible pinout (D13). Port C's CC,
+  enable and fault pins take new roles on that footprint. No pin moved.
 
 ## Context
 
@@ -33,6 +36,10 @@ OQ-6. Its owner decisions that shape the pins:
   assembly. It is there for a GoTo motor accessory, which the owner deferred. A handset, an eFinder
   and a GoTo
   unit make three accessories, and adding a port later would mean a new board.
+- GoTo controllers and DSCs already in the field (ServoCAT, Argo Navis, Sky Commander) all use
+  RS-232 on a 6P4C modular jack (`docs/reference/serial-pinouts.md`). So port C can also be fitted
+  with such a jack, letting Trunnion stand in for the DSC behind a ServoCAT (PRD D11) with no
+  USB-to-serial adapter. The owner publishes the jack pinout, and users make or buy cables (D13).
 - Every port keeps its own fault pin (owner). A shared pin was rejected: finding the overloaded port
   would mean
   cutting power to healthy accessories. That uses every spare pin; the owner prefers that to idle pins.
@@ -60,6 +67,9 @@ Constraints:
   ADC pins
   (GP26–29) are not 5 V tolerant (RP2350 datasheet, Tables 1673, 1674, 1680).
 - The ADC range is 0 V to about 3.3 V, with about 100 kΩ input impedance (Table 1685).
+- RS-232 swings to about ±5–15 V, so it must never reach a GPIO. On the ServoCAT jack, positions 1
+  (reset) and 6 (firmware loading) must stay unconnected. The pinout notes do not cover ServoCAT's
+  DSC-side port; copying the Argo Navis jack makes that unnecessary to know.
 - Erratum RP2350-E9 (A2 stepping, fixed in A3/A4): an input pin can leak about 120 µA and float to
   about 2.2 V.
   The internal pull-down cannot hold it low; an external pull-down of 8.2 kΩ or less can. Pull-ups
@@ -94,14 +104,31 @@ Ports A and B get hardware UARTs. Port C gets a PIO UART; it behaves the same to
 firmware, behind
 the same port interface. The core has no GPS.
 
+Port C has two alternate footprints on the same pins, and at most one is fitted:
+
+- **USB-C (TTL):** works like ports A and B, with a load switch, CC detect and fault flag.
+- **6P4C (RS-232):** a 6P4C jack behind a one-driver, one-receiver 3.3 V RS-232 transceiver with
+  auto-shutdown (MAX3221E class: FORCEOFF input, INVALID output, ±15 kV ESD on the RS-232 pins). No
+  load switch and no 5 V on the jack.
+
+On the 6P4C footprint, port C's three control pins take new roles. No pin is added:
+
+- GP7 reads the transceiver's INVALID output, which goes high when a powered RS-232 device drives
+  the receiver input. That is "device attached", with the opposite polarity to CC detect.
+- GP17 drives FORCEOFF (active low). Its 8.2 kΩ pull-down keeps the transceiver off at boot and
+  while the port is idle, which saves power (N6).
+- GP28 is not used.
+
+The hardware-facts file says which footprint is fitted.
+
 | GPIO | Module pin | Function | Notes |
 | --- | --- | --- | --- |
 | GP0 / GP1 | 1 / 2 | Port A TX / RX | UART0 |
 | GP2 | 4 | Port A CC detect | CC1 and CC2 tied, one 33–47 kΩ pull-up to 3.3 V, so a 5.1 kΩ Rd reads well under 0.8 V; low means a device is attached |
 | GP3 | 5 | Port A 5 V enable | load switch; external pull-down of 8.2 kΩ or less (E9), so the port is off at boot and in reset |
 | GP4 | 6 | Port A fault | load switch fault output, open drain, pull-up |
-| GP5 / GP6 | 7 / 9 | Port C TX / RX (unpopulated) | PIO2 UART |
-| GP7 | 10 | Port C CC detect (unpopulated) | as port A |
+| GP5 / GP6 | 7 / 9 | Port C TX / RX (unpopulated) | PIO2 UART; on 6P4C, to the transceiver's driver input and receiver output |
+| GP7 | 10 | Port C CC detect (unpopulated) | as port A; on 6P4C, transceiver INVALID (high means attached) |
 | GP8 / GP9 | 11 / 12 | Port B TX / RX | UART1 |
 | GP10 | 14 | Port B CC detect | as port A |
 | GP11 | 15 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less |
@@ -109,20 +136,39 @@ the same port interface. The core has no GPS.
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
-| GP17 | 22 | Port C 5 V enable (unpopulated) | antenna end: slow signal, route inward; pull-down of 8.2 kΩ or less |
+| GP17 | 22 | Port C 5 V enable (unpopulated) | antenna end: slow signal, route inward; pull-down of 8.2 kΩ or less; on 6P4C, transceiver FORCEOFF |
 | GP18 / GP19 | 24 / 25 | Azimuth encoder A / B | PIO1, consecutive pair (F1); GP18 is at the keep-out edge, route inward |
 | GP20 / GP21 | 26 / 27 | Altitude encoder A / B | PIO1, consecutive pair (F1) |
 | GP22 | 29 | Power-bank keep-alive MOSFET | near the 5 V input (F15) |
 | GP26 / GP27 | 31 / 32 | Power input CC1 / CC2 | ADC0 / ADC1; firmware clears input enable on these pads |
-| GP28 | 34 | Port C fault (unpopulated) | used as a digital input; open drain, pull-up to 3.3 V |
+| GP28 | 34 | Port C fault (unpopulated) | used as a digital input; open drain, pull-up to 3.3 V; unused on 6P4C |
 | GP23–25, GP29 | — | not available | CYW43439 and VSYS sensing |
+
+Port C 6P4C jack pinout (D13), from Trunnion's side, positions numbered as in
+`docs/reference/serial-pinouts.md`:
+
+| Pos | Color | Trunnion | Argo Navis |
+| --- | --- | --- | --- |
+| 1 | Wh | not connected (no contact) | — |
+| 2 | Bk | TD (RS-232 output) | TD |
+| 3 | Rd | RD (RS-232 input) | RD |
+| 4 | Gr | GND | GND |
+| 5 | Yl | not connected | — |
+| 6 | Bl | not connected (no contact) | — |
+
+The jack copies the Argo Navis serial port exactly (owner). Trunnion takes the DSC's place behind a
+ServoCAT, so the ServoCAT-to-Argo Navis cable that owners already have fits Trunnion unchanged.
+That holds however ServoCAT's DSC-side port is wired, which the pinout notes do not cover. Other
+devices (a Sky Commander's cable, a PC through ServoCAT's serial adapter) get wiring tables in the
+published docs.
 
 PIO use, by block, because instruction memory is the limit, not state machines:
 
 - PIO0: the CYW43 driver (1 state machine), alone.
 - PIO1: both encoders (2 state machines, one shared 24-instruction program).
 - PIO2: the port C UART (TX and RX, 2 state machines), loaded only when port C is enabled in the
-  hardware facts.
+  hardware facts. The same program serves both footprints. The RS-232 transceiver inverts levels in
+  hardware, so the UART runs at normal polarity.
 
 That is 5 of 12 state machines.
 
@@ -152,12 +198,21 @@ Carrier board rules that come with this pinout:
    on 5 V.
 7. Port C's socket, load switch, ESD part and resistors are placed and routed but marked
    do-not-populate (DNP).
-   Its 5 V enable has a pull-down, so an unfitted or idle port is off. The enclosure is printed in
-   two versions,
-   with and without the port C opening.
+   Its 5 V enable has a pull-down, so an unfitted or idle port is off. The 6P4C jack, transceiver
+   and its four charge-pump capacitors are a second DNP footprint on the same nets. Fit one
+   footprint or neither, never both: the transceiver's receiver output and a USB-C device would both
+   drive GP6. The enclosure is printed in three versions: no port C opening, a USB-C opening, or a
+   6P4C opening.
 8. Every pull-down that must hold a pin low is external and 8.2 kΩ or less (E9). The firmware drives
    every port
    enable low early in boot, before it enables any input on those pins.
+9. On the 6P4C footprint, only the transceiver touches the jack's RS-232 pins, and the transceiver
+   runs from 3.3 V, so no RS-232 or 5 V level reaches a GPIO (rule 3). Jack positions 1 and 6 have
+   no contact or are left unrouted, and no power goes to the jack.
+10. The 6P4C jack sits on the left edge with ports A and B, away from the encoder jacks on the
+    right edge. If the encoder harness also turns out to use 6P4C, mark the jacks clearly on the
+    enclosure.
+11. The silkscreen next to the 6P4C jack shows the pinout table above.
 
 ## Consequences
 
@@ -168,9 +223,15 @@ Carrier board rules that come with this pinout:
 - Fitting port C later needs soldering of a fine-pitch USB-C socket, or a board ordered with it
   fitted. The
   firmware already knows its pins.
+- The 6P4C option is the easy one to fit by hand: a through-hole jack, an SOIC/SSOP transceiver
+  and four capacitors.
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may
   power the
-  core through the 12 V input.
+  core through the 12 V input. A ServoCAT on the 6P4C jack draws nothing from the core (F19).
+- Before the first board order, bench-check with a ServoCAT and its Argo Navis cable that the link
+  works, and that the cable leaves positions 1 and 6 unconnected at both ends.
+- The transceiver's FORCEOFF, INVALID and ESD features are typical of MAX3221E-class parts. Check
+  them against the chosen part's datasheet before layout.
 - The core has no battery-backed clock or GPS, so it starts every session without time or site.
   Anything that
   needs them waits for a source, and the status LED and web page say so. F13 (GPS) moves from the
@@ -200,4 +261,5 @@ Carrier board rules that come with this pinout:
 - Revisit this ADR if any of these happen:
   - TinyGo's CYW43 driver needs more PIO or pins;
   - any new pin is needed;
-  - GoTo is taken up, and the accessory's link needs more than a serial port.
+  - GoTo is taken up, and the accessory's link needs more than a serial port;
+  - a GoTo controller to be supported needs RS-232 handshake lines or power on the 6P4C jack.
