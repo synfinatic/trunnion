@@ -45,14 +45,30 @@
   - **Hardware flow control into the RP2350: UART1 RTS on GP11** to the RP2040's UART0 CTS
     (its GPIO2). The RP2350's UART deasserts RTS by itself when its receive FIFO fills, and the
     RP2040's UART stops at the next byte. This covers late interrupts and, above all, settings
-    writes (F8): a 4 KB sector erase stalls code running from flash for tens of ms, and the
-    32-byte FIFO overflows in about 320 µs at 1 Mbaud (about 3 ms even at 115200). To free
+    writes (F8): a 4 KB sector erase stalls code running from flash for tens of ms. With the
+    32-byte FIFO on, the interrupt has about 320 µs at 1 Mbaud before an overrun; without it,
+    about 10 µs (87 µs at 115200). To free
     GP11, port B's enable moves to GP10. The other direction has no CTS pin; the RP2040 runs C
     and keeps up with DMA. A 10 kΩ pull-up on the RTS line holds the bridge's data while the
     RP2350 boots or resets, when GP11 floats.
-  - TinyGo's UART has no flow-control option as far as known, so the link adapter sets the
-    PL011's RTS-enable bit itself [ASSUMPTION: check TinyGo's rp2 UART source]. The Pico SDK side
-    is `uart_set_hw_flow()`.
+  - **TinyGo 0.45.0's UART needs help** (checked in `src/machine/machine_rp2_uart.go`, 2026-12-07):
+    - `UARTConfig.RTS` sets the PL011's RTS-enable bit but configures the pin as a plain GPIO
+      output (`PinOutput`), so the UART's RTS never reaches GP11.
+    - It never sets `FEN`, so the receive FIFO is off: one holding register, drained per byte by
+      the interrupt into a 128-byte ring buffer. Only the receive interrupt (`RXIM`) is enabled,
+      not the receive timeout. RTS with a 1-byte register gives almost no protection.
+  - **The link adapter** (TinyGo-only, a dozen lines, bench-tested) therefore:
+    1. calls `UART1.Configure` at 1 Mbaud with `RTS: GP11`;
+    2. sets GP11 again as `PinUART`, so the UART drives RTS;
+    3. disables the UART, sets `FEN` in `UARTLCR_H`, and enables it again;
+    4. enables the receive-timeout interrupt (`RTIM`) so bytes below the FIFO threshold are
+       collected; TinyGo's handler drains to empty, which also clears it;
+    5. sets the receive threshold (`UARTIFLS`) so RTS drops with room left for bytes in flight.
+    Step 2 is a one-line fix worth offering upstream. The Pico SDK side is `uart_set_hw_flow()`.
+  - **RTS guards the FIFO, not the ring buffer.** If the main loop stops reading, TinyGo's
+    `Receive` drops bytes without telling anyone (it ignores `Put`'s result). The link framing
+    must detect loss (a sequence number and CRC per frame) and recover, for example with
+    per-port credits so the bridge never sends more than the RP2350 has room for.
   - **Future, to investigate: DMA reception on the RP2350.** A DMA channel in ring mode into a
     circular buffer would take the interrupt handler out of the receive path and allow a faster
     link. It needs a TinyGo-only adapter (TinyGo's UART has no DMA), a bench test, and a check
