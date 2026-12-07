@@ -167,6 +167,9 @@ that includes indirect dependencies and vendored or copied code.
   excepted, since a row can't wrap); wrap prose by hand. `make mdlint` and CI enforce
   this and the other markdownlint rules (`.markdownlint-cli2.yaml`). Fix findings;
   don't disable rules to get green.
+- **File paths in replies:** whenever you mention a file in the workspace to the user, give its
+  full absolute path (e.g. `/Users/.../trunnion/docs/PRD.md`), not a path relative to the repo
+  or the working directory.
 - **Bench tests:** N-requirements that need hardware (N1, N4, N10) get repeatable
   scripts or host-side Go tools under `tools/`, not manual procedures.
 
