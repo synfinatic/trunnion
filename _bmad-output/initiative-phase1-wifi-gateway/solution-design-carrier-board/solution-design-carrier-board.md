@@ -633,6 +633,8 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | Bridge flashing and reset | F17, ADR 0008 | RP2350 flashes the bridge image over SWD from its UF2, then toggles RUN | Bridge runs the new image; it stays in reset from power-up until released |
 | eFinder on a USB port | F12, D7 | eFinder Lite mk2 on port B; check its gadget class and its `:P#` probe | It enumerates through the bridge as CDC-ACM; the probe reaches the RP2350 |
 | Laptop on a USB port | ADR 0008 | Plug a laptop into port B | No damage, no back-feed into `+5V_RAIL`; firmware cuts the port's power when nothing enumerates |
+| Handset in a USB port | F12, D4, ADR 0008 | Plug a handset (or a TTL dummy with 330 Ω series resistors and a 5.1 kΩ Rd) into port B; scope D− and the dummy's TX current during the hub's resets | Current under ~10 mA; nothing enumerates; firmware cuts the port's power within a few seconds and shows the wrong-port pattern |
+| USB device in port A | F12, ADR 0008 | Plug the eFinder or a USB serial adapter into port A. Before starting UART0, firmware reads GP0 with a weak pull-down | GP0 reads high (the device's 1.5 kΩ D+ pull-up); firmware reports a USB device on port A and shows the wrong-port pattern. A handset on port A reads low |
 | Back-feed into a disabled port | ADR 0002, ADR 0005 | Powered hub into a disabled port | No current into `+5V_RAIL`. Record whether FAULT asserts while EN is low |
 | Port enables low from power-up | N5, E9 | Scope GP3/GP11/GP17, `BRG_RUN` and each `+5V_Px` from plug-in | No port 5 V and no bridge activity until firmware enables them |
 | Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from USB and from 12 V; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts. Size C_HOLD from the measured dip |
@@ -673,3 +675,4 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | 14 | Bridge flash, crystal and LDO part numbers and JLCPCB stock; RP2040 stock and price | Schematic author | Before the schematic |
 | 15 | The bridge draws ~50 mA when running, against N6's 200 mA core average. When B or C is in use, can the RP2040 sleep (dormant, woken by a CC edge) while nothing is attached? | Firmware, bench | With the bridge firmware |
 | 16 | CH334P pins 13–16 and the exposed pad size, from datasheet figure 1-1 and the package drawing | Schematic author | Before the schematic |
+| 17 | Wrong-port indication with no phone: the fault LED is driven by hardware only, so the status LED (GP16) needs a distinct pattern for "wrong port". Which pattern, and does it name the port? | Sally (UX) / owner | With the firmware |
