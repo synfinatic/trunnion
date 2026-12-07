@@ -116,7 +116,7 @@ The owner set or accepted every band.
   phases, not Phase 1.
 - Bluetooth: deferred until people ask for it. SkySafari does not use it.
 - GoTo: deferred (owner). If taken up, an accessory with its own MCU and motor power on the
-  unpopulated third port; never motors on the core.
+  third port (C); never motors on the core.
 - Never at all: equatorial mounts, IMUs, GPS on the core, firmware update over WiFi (OTA: dropped by
   the owner as risky and not worth the effort; USB flashing is enough).
 
@@ -157,7 +157,7 @@ The owner set or accepted every band.
 | **Device status** | What the LED and web page show (F9) | booting, AP up, client connected, fault | Status service |
 | **Settings change** | Notice that the configuration changed: the active profile or any saved device setting. Every client session drops on it (owner: one rule for every change, simple and safe); counts are kept, so SkySafari reconnects with its alignment intact. The LED, WiFi and keep-alive re-read their settings. Phase 2 may add other notice kinds | profile switched, device setting saved | Settings store (E02), RAM |
 | **Hardware facts** | Pin assignments (ADR 0002), PIO programs, clocks (D8) | — | One source file per kind |
-| **Accessory port** | One of the USB-C serial ports (A and B fitted; C unpopulated, for a later GoTo unit): UART, switched 5 V, CC detect, fault flag (F12) | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps both unpowered unless a later phase enables them |
+| **Accessory port** | One of the USB-C serial ports (A, B and C, all fitted; C kept for a later GoTo unit): UART, switched 5 V, CC detect, fault flag (F12) | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps all three unpowered unless a later phase enables them |
 | **Handset** *(Phase 2)* | Optional smart controller with its own MCU, on a port or over WiFi | — | Handset protocol (to be specified) |
 | **Time and site** *(Phase 1.5)* | UTC time, latitude, longitude, elevation, with the source that set it (F13) | unknown, set | Time and site service, RAM; last site in the settings record |
 | **Alignment point** *(Phase 1.5)* | One sync: encoder counts plus the true sky position | added, flagged, deleted | Alignment model, RAM; structural terms per telescope profile |
@@ -278,10 +278,9 @@ Saved for this epic:
 - Reconnect is the client's job, but the box must accept a reconnect at once: reclaim client slots
   held by dead or half-open TCP sessions (INV-6), and never reset counts on reconnect, so
   SkySafari's alignment survives.
-- Accessory port bring-up test (owner): on the carrier board, the bench harness powers each fitted
-  port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX. Port C
-  is tested on a board with it fitted. Needs a carrier board from the hardware track; runs on the
-  bench, not in the field.
+- Accessory port bring-up test (owner): on the carrier board, the bench harness powers each
+  port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX.
+  Needs a carrier board from the hardware track; runs on the bench, not in the field.
 - Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off;
   the device must signal or load USB so the bank stays on and keeps delivering power.
 
@@ -294,7 +293,7 @@ Saved for this epic:
 | OQ-3 | **Station mode phase (D9):** Phase 1.5 or 2 | Owner | Phase 1 ship |
 | OQ-4 | **Counts per rev (D2):** measure 10,000 vs 40,000 on the reference scope | Owner | Before E01 bench test |
 | OQ-5 | **TinyGo spike (D1):** if the E01 spike fails, switch to the Pico SDK in C (owner; MicroPython ruled out by its garbage collector). The Pico 2 W hardware is not in question | E01 | End of E01 spike |
-| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C serial accessory ports (two fitted, one unpopulated), WiFi reset button, no GPS on the core | Owner | Resolved |
+| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C serial accessory ports (all fitted since PRD v0.7), WiFi reset button, no GPS on the core | Owner | Resolved |
 | OQ-7 | **SkySafari alignment bench checks:** does SkySafari add its own local offset on top of a sync; what rule starts a new alignment; does its Alpaca connection send time and site like LX200 | Owner, at the bench | Before Phase 1.5 alignment work |
 | OQ-8 | **Decided — N6 split:** N6 covers the core's own draw; accessory power (eFinder ≈ 1 A) is counted separately; OKR-5 runtime is measured with no accessories | Owner | Decided |
 

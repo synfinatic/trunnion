@@ -118,7 +118,7 @@ browsing, filters, list stepping and the hold-and-sweep horizon capture.
 
 Pin numbers are in the pinout ADR,
 [docs/adr/0002-pinout-pico2w-carrier.md](../../../docs/adr/0002-pinout-pico2w-carrier.md) (OQ-2).
-Ports A and B get hardware UARTs; unpopulated port C uses a PIO UART. The core has no GPS. The Pico
+Ports A and B get hardware UARTs; port C uses a PIO UART. The core has no GPS. The Pico
 2 W has about 26 usable GPIO (GP23–25 and
 GP29 serve the CYW43 radio and VSYS sensing).
 
@@ -133,7 +133,7 @@ GP29 serve the CYW43 radio and VSYS sensing).
 | GPS (F13) | 2 | Handset UART | 0 | **Handset**, not the core (owner) |
 | Accessory port A | 2 | UART0 TX/RX, 5 V enable, CC detect | 4 | Core |
 | Accessory port B | 2–3 | UART1 TX/RX, 5 V enable, CC detect | 4 | Core |
-| Accessory port C, **unpopulated** (owner): footprint and routing on the board, parts left off at assembly; fitted later for a GoTo accessory | later | PIO UART TX/RX, 5 V enable, CC detect | 4 | Core |
+| Accessory port C, **fitted** (owner, PRD v0.7): identical to A and B; kept for a later GoTo accessory but takes any accessory | later | PIO UART TX/RX, 5 V enable, CC detect | 4 | Core |
 | Power input CC1/CC2 read: the power bank's advertised current (default, 1.5 A, 3 A), to warn when it cannot feed an eFinder (owner) | 2 | ADC ×2 | 2 | Core |
 | 5 V fault flag per port (owner): the load switch reports a trip, so the observer is told "port B overloaded". Port C's flag is used only once it is fitted | 2 | Input ×3 | 3 | Core |
 | I2C expansion header | reserve | SDA/SCL | 2 | Core |

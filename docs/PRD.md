@@ -1,6 +1,11 @@
 # Trunnion — Product Requirements Document
 
-Dec 7, 2026 · @Aaron · Status: Draft v0.6
+Dec 7, 2026 · @Aaron · Status: Draft v0.7
+
+**Changes in v0.7.** Port C is fitted on every board (owner). JLCPCB places all SMT parts
+(ADR 0007), so fitting it costs about $0.50 and no new part types, while fitting a 0.5 mm
+USB-C socket by hand later is the hardest job on the board. One enclosure, no DNP parts, and
+the firmware no longer needs a "port C fitted" flag (F12).
 
 **Changes in v0.6.** Removes the RS-232 option on port C that v0.5 added (owner). ServoCAT and
 SkyTracker are no longer sold, newer devices such as ScopeDog are USB first, and push-to
@@ -43,9 +48,8 @@ the pinout, ADR 0002 (`docs/adr/0002-pinout-pico2w-carrier.md`). These changes f
 
 - The physical UI becomes modular: optional handsets, each with its own MCU, talk to the core over a
   handset protocol.
-- Two identical USB-C serial accessory ports replace the single 4-pin port (F12). The board also has
-  room for a third, unpopulated port (no socket or parts fitted), kept for a possible GoTo
-  accessory.
+- Two identical USB-C serial accessory ports replace the single 4-pin port (F12). v0.7 fits a third,
+  identical port (C) on every board, kept for a possible GoTo accessory.
 - GoTo moves from "never" to "deferred": a possible later accessory with its own MCU, drivers and
   motor power (D11).
 - The eFinder connects over LX200 on an accessory port.
@@ -139,7 +143,7 @@ for, built later.
 | F9 | Status LED shows power, WiFi up, and client connected; dimmable or off for dark sites | P0 |
 | F10 | USB CDC serial exposes the same BBox protocol and a debug console | P0 |
 | F11 | ASCOM Alpaca Telescope device (HTTP/JSON + UDP discovery): report RA/Dec and Alt/Az, take `SlewToCoordinatesAsync` as the push-to target (completes instantly, never slews), `SyncToCoordinates` as "add alignment point" (A2). Time and site come from the time and site service (F13). An LX200 subset serves the eFinder and SkySafari: position, sync (`:CM#`) as "add alignment point", and the site and time set commands. Which protocol leads in Phase 1.5 is D10 | P2 — Phase 1.5, needed by Phase 2 |
-| F12 | Two identical USB-C serial accessory ports, plus a third (port C) laid out on the board but unpopulated: its parts are left off at assembly and can be fitted later for GoTo. Ports A and B carry serial, not USB: 5 V, GND, and UART TX and RX on the data pins, over any USB 2.0 C-to-C cable. Each has a switched, current-limited 5 V output sized for about 1 A, a CC line to detect an attached device, and its own fault flag. Either port takes a handset or an eFinder; the firmware tells them apart from the first bytes received. A docked handset uses the same signals on pogo pins (ADR 0002). Port C works like ports A and B, on a PIO UART. The board has no RS-232 port; an RS-232 device would use a MAX3232 dongle on a USB-C port, not built (D13) | P0 hardware, P2 firmware |
+| F12 | Three identical USB-C serial accessory ports (A, B, C), all fitted. Port C is kept for a later GoTo unit but takes any accessory. The ports carry serial, not USB: 5 V, GND, and UART TX and RX on the data pins, over any USB 2.0 C-to-C cable. Each has a switched, current-limited 5 V output sized for about 1 A, a CC line to detect an attached device, and its own fault flag. Any port takes a handset or an eFinder; the firmware tells them apart from the first bytes received. A docked handset uses the same signals on pogo pins (ADR 0002). Port C works like ports A and B, on a PIO UART. The board has no RS-232 port; an RS-232 device would use a MAX3232 dongle on a USB-C port, not built (D13) | P0 hardware, P2 firmware |
 | F13 | Time and site service: UTC time, latitude, longitude and elevation, set by whichever source is connected. Sources: SkySafari's "Set Time and Location" on connect (LX200 set commands), a handset's GPS, an eFinder, or the web UI. The core has no GPS and no battery-backed clock, so it starts each session without time and says so. The last site is saved in flash | Firmware Phase 1.5; GPS hardware on handsets |
 | F14 | Atmospheric refraction correction from a standard formula (Bennett/Saemundsson class), scaled by pressure estimated from the site elevation and a default temperature editable in the web UI; no weather sensor | P0 for 1.5 |
 | F15 | Power bank keep-alive: a GPIO-switched load draws short current pulses on the USB supply so a power bank does not turn off under Trunnion's low draw. Pulse current, length and interval are settings; the pulses count toward the N6 average | P0 (hardware and firmware) |
@@ -239,7 +243,7 @@ redesigned around a bare RP2350, so the RF section stays pre-certified.
 | 5 V on GPIO | Rely on RP2350's 5 V tolerance only with IOVDD powered; series resistors cover power-sequencing faults | Raspberry Pi rates RP2350 GPIO 5 V-tolerant as of the A4 stepping, only while the chip is powered |
 | Encoder connectors | Match the existing StarMaster harness: 8P8C modular jack, pinout TBD. A 6P4C phone-style plug fits an 8P8C jack, so label the jacks (ADR 0002) | No re-cabling the scope; measure before layout |
 | Power | USB-C 5 V in (also USB data for flashing and the console), plus 7–16 V barrel via a 3 A synchronous buck, diode-ORed with USB 5 V; reverse-polarity protection. The core (Pico VSYS, encoder 5 V) is fed through an ideal diode with a hold-up capacitor (encoders need ≥ 4.5 V); Pico VSYS accepts 1.8–5.5 V. The USB-C input's CC lines are read to learn the power bank's advertised current. No USB PD (ADR 0003) | Power bank or scope battery; a 12 V battery covers the core plus all accessories; an accessory's dip cannot reset the core |
-| Accessory ports | 2× USB-C carrying serial (F12), each with a load switch (≈ 1 A, fault flag), CC detect, series resistors and ESD protection. A third port (C) is placed and routed but not fitted (do-not-populate) | Handsets, an eFinder and a later GoTo unit without a new board; cheap cables everyone owns |
+| Accessory ports | 3× USB-C carrying serial (F12), all fitted, each with a load switch (≈ 1 A, fault flag), CC detect, series resistors and ESD protection | Handsets, an eFinder and a later GoTo unit without a new board; cheap cables everyone owns |
 | GPS | None on the core; handsets carry one (F13) | The core box sits low on the rocker with a poor sky view, and only handset users need it |
 | Controls | Recessed WiFi reset button (F18); no power switch | Recovery without a laptop |
 | Expansion header | I2C header (3.3 V, GND, SDA, SCL), unpopulated | A temperature/pressure/humidity sensor can be added later (e.g. dew warning) at near-zero board cost |

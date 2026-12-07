@@ -96,7 +96,7 @@ GoTo unit need no new board (D8). The E03 accessory port bring-up test needs thi
 | F1, N1, N2 | Two A/B quadrature encoders into PIO1 on GP18–21, zero lost counts at edge rates up to 1 MHz |
 | F9 | One status LED with PWM dimming (GP16) |
 | F10, F17 | USB data for the console and flashing, plus BOOTSEL, reachable without opening the box |
-| F12 | Two fitted USB-C serial ports plus one DNP port, each with about 1 A of switched 5 V, a CC detect line and its own fault flag |
+| F12 | Three fitted USB-C serial ports, each with about 1 A of switched 5 V, a CC detect line and its own fault flag |
 | F15 | Keep-alive load on the USB input, switched by GP22 |
 | F18 | Recessed WiFi reset button (GP15). No power switch |
 | F19 | Firmware enables ports one at a time and warns from the CC reading. Barrel only (no CC voltage) counts as 3 A |
@@ -111,7 +111,7 @@ GoTo unit need no new board (D8). The E03 accessory port bring-up test needs thi
 
 - the ADR 0002 pinout and its eight board rules;
 - the ADR 0003 power budget;
-- two fitted USB-C serial ports plus an unpopulated port C;
+- three fitted USB-C serial ports (port C fitted since PRD v0.7; it was unpopulated before);
 - no power switch;
 - no GPS on the core;
 - a Pico 2 W module, not a bare RP2350 (the module carries the RF design and its certification).
@@ -163,7 +163,7 @@ flowchart LR
         SWE[TPS2553 300 mA] --> RJ[RJ-45, Nexus pinout]
         RJ --> EP[ESD, pull-ups, 1k + 47pF] --> BUF[74LVC2G17 ×2]
     end
-    subgraph ACC[accessory_port.kicad_sch ×3: A, B, C DNP]
+    subgraph ACC[accessory_port.kicad_sch ×3: A, B, C]
         LS[TPS2553 ~1.2 A] --> JC[USB-C serial port]
         JC -- D+/D− via 330 Ω, ESD --> UART[TX/RX]
         JC -- CC1+CC2 --> CCD[39k pull-up]
@@ -217,10 +217,10 @@ eFinder 1.0 A, GoTo logic 0.2 A). This table shows where those currents flow on 
 | Encoders (2 × 85 mA max, owner) | `+5V_CORE` | TPS2553, 272–347 mA | 170 mA |
 | I2C device | `+3V3` | TPS2553, 100–137 mA at 3.3 V | ~100 mA at 5 V |
 | Keep-alive pulse | `VBUS_USB` | resistors: 100 / 200 mA | 200 mA, USB input only |
-| Port A, B (C DNP) | `+5V_RAIL` | TPS2553, 1.20–1.375 A each | handset ~0.3 A, eFinder ~1 A |
+| Port A, B, C | `+5V_RAIL` | TPS2553, 1.20–1.375 A each | handset ~0.3 A, eFinder ~1 A |
 | **Core block (N6)** | | | ≤ 200 mA average; ~625 mA peak |
 | **Core + handset + eFinder** | | | ~1.8 A: needs a 3 A source or the barrel |
-| **Both ports at their limit (fault)** | | | ~3.4 A for the retry time only |
+| **All three ports at their limit (fault)** | | | ~4.8 A asked for the retry time only; the buck's limit (above 3 A) caps it and the core rides through on its hold-up |
 
 On a laptop's USB 2.0 port (500 mA) the core's peak can pass the limit when a keep-alive pulse
 lines up with a WiFi burst. Firmware can skip keep-alive pulses when CC reads default USB power,
@@ -250,10 +250,7 @@ title block and the board notes.
 | `accessory_port.kicad_sch` | One port: USB-C, TPS2553, ESD, series resistors, CC pull-up, EN pull-down, FAULT pull-up, fault diode. Used three times (A, B, C) | per instance, below |
 | `panel_io.kicad_sch` | Status LED, fault LED and diode-OR, WiFi reset button SW1, I2C headers and their TPS2553, test-pad block | GP12, GP13, GP15, GP16 |
 
-Port C must be DNP while A and B are fitted. KiCad stores the DNP attribute on the symbol. Check
-in KiCad 9 whether DNP can differ between instances of one sheet file. If it can't, make
-`accessory_port_c.kicad_sch` a copy with every part marked DNP, and keep it in step with the
-A/B sheet by review.
+All three instances are fitted, so one sheet file serves them with no per-instance DNP.
 
 ## Parts by block
 
@@ -394,7 +391,7 @@ not fitted at assembly.
 
 **`accessory_port.kicad_sch`, per instance**
 
-| Element | Net (instance x) | Port A | Port B | Port C (all DNP) |
+| Element | Net (instance x) | Port A | Port B | Port C |
 | --- | --- | --- | --- | --- |
 | Core TX → 330 Ω → receptacle D+ (A6/B6) | `Px_TX` | **GP0** (pin 1) | **GP8** (pin 11) | **GP5** (pin 7) |
 | Receptacle D− (A7/B7) → 330 Ω → core RX | `Px_RX` | **GP1** (pin 2) | **GP9** (pin 12) | **GP6** (pin 9) |
@@ -407,9 +404,7 @@ not fitted at assembly.
 | ILIM | 20.0 kΩ 1 % | | | |
 | SBU1/SBU2 | NC | | | |
 
-The crossover rule (ADR 0002 rule 5): the core transmits on D+ and receives on D−. Port C's
-10 kΩ FAULT pull-up stays fitted even when port C is DNP, so GP28 reads high (no fault) on a
-board without port C.
+The crossover rule (ADR 0002 rule 5): the core transmits on D+ and receives on D−.
 
 **`panel_io.kicad_sch`**
 
@@ -421,7 +416,7 @@ board without port C.
 | I2C power | `+3V3_I2C` | — | U8 TPS2553: IN `+3V3`, EN tied to `+3V3`, ILIM 232 kΩ, FAULT `FLT_I2C` |
 | Qwiic J4 | 1 GND, 2 `+3V3_I2C`, 3 SDA, 4 SCL | | Qwiic pin order |
 | 2.54 mm J5 | 1 GND, 2 `+3V3_I2C`, 3 SDA, 4 SCL | | Same order as Qwiic |
-| Fault LED | `FLT_ANY` | none | `+3V3` → 4.7 kΩ → red LED → `FLT_ANY`. One BAT54 anode on `FLT_ANY` per flag, cathode to `PA_FLT`, `PB_FLT`, `PC_FLT` (DNP), `FLT_ENC`, `FLT_I2C`. Any flag low lights it |
+| Fault LED | `FLT_ANY` | none | `+3V3` → 4.7 kΩ → red LED → `FLT_ANY`. One BAT54 anode on `FLT_ANY` per flag, cathode to `PA_FLT`, `PB_FLT`, `PC_FLT`, `FLT_ENC`, `FLT_I2C`. Any flag low lights it |
 
 **Test pads** (1.0 mm, bottom side; names in silkscreen):
 
@@ -477,8 +472,7 @@ board without port C.
 10. **Panel side:** the two buttons and the two LEDs share one edge that faces the enclosure's
     panel, not inside the keep-out. Space the WiFi reset and BOOTSEL holes visibly apart and
     label them.
-11. **Port C:** place and route it fully, with every part DNP. Two enclosure variants, with and
-    without the port C opening (ADR 0002 rule 7).
+11. **Port C:** fitted like A and B. One enclosure with three port openings (ADR 0002 rule 7).
 12. **Silkscreen (CERN-OHL-S §4):**
     - the source location `https://github.com/synfinatic/trunnion`,
     - "CERN-OHL-S-2.0",
@@ -544,11 +538,11 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | Encoder 5 V short | N10, ADR 0005 | Short `+5V_ENC` while counting | No reset; fault LED within ~11 ms; counts resume |
 | I2C 3.3 V short | N10, ADR 0005 | Short `+3V3_I2C` | No reset (scope `+3V3`); fault LED on |
 | Port short and fault flag | F12, E03 | Enable a port, load it at 1.5 A, then short it | Px_FLT low; fault LED on; other port and core unaffected |
-| Port bring-up | F12, E03 | Harness enables each port, checks CC attach (5.1 kΩ Rd plug), loops TX→RX | Passes on A and B; C on a board with C fitted |
+| Port bring-up | F12, E03 | Harness enables each port, checks CC attach (5.1 kΩ Rd plug), loops TX→RX | Passes on A, B and C |
 | Back-feed into a disabled port | ADR 0002, ADR 0005 | Powered hub into a disabled port | No current into `+5V_RAIL`. Record whether FAULT asserts while EN is low |
 | Port enables low from power-up | N5, E9 | Scope GP3/GP11/GP17 and each `+5V_Px` from plug-in | No port 5 V until firmware enables it |
 | Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from USB and from 12 V; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts. Size C_HOLD from the measured dip |
-| Port voltage under load | N7, ADR 0003 | 12 V in, 2 A total across ports A and B | Every port ≥ 4.75 V |
+| Port voltage under load | N7, ADR 0003 | 12 V in, 2 A total across the ports | Every port ≥ 4.75 V |
 | Same from USB | ADR 0003 | 3 A USB-C source, 2 A load | Record port voltages; encoders ≥ 4.5 V |
 | Source changeover | ADR 0003 | Plug and unplug the barrel with USB present, under load; watch `MUX_ST` | No reset; rail stays above Pico VSYS minimum; `MUX_ST` follows the barrel |
 | Hot-plug inrush | ADR 0003, USB | Scope `VBUS_USB` current on plug-in from a power bank | Bank doesn't trip; inrush within TPS2121 soft-start setting |
@@ -573,7 +567,7 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | 2 | PRD updates: the hardware table rows for Encoder connectors (RJ-45, Nexus), Input protection (74LVC2G17 buffer), Indicator (fault LED) and Controls (BOOTSEL button); the build model (ADR 0007) | John (PM) / owner | Before E03 |
 | 3 | Hardware interaction spec inventory: add the fault LED and the BOOTSEL button | Sally (UX) / owner | Before E03 |
 | 4 | Hold-up capacitor part and size, from the measured dip (ADR 0003) | Schematic author, after the bench | Before layout |
-| 5 | KiCad: can DNP differ between instances of one sheet? If not, port C gets its own sheet copy | Schematic author | First schematic session |
+| 5 | Resolved (PRD v0.7): port C is fitted, so no part differs between sheet instances | — | — |
 | 6 | Check the TP6 series resistor and the TP pad positions against the Pico 2 W schematic and Fig. 5; pick the plated-hole size | Schematic author | Before layout |
 | 7 | Board size and mounting holes come from the enclosure, which isn't designed yet | Owner | Before layout |
 | 8 | Open-collector encoders with 10 kΩ pull-ups on 1–2 m of cable limit edges to about 100 kHz. Confirm the StarMaster encoders are push-pull | Owner | Before N1/N2 bench |

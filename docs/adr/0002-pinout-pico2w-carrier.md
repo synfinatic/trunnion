@@ -15,6 +15,8 @@
 - Revised 2026-12-07 for PRD v0.6: the 6P4C RS-232 footprint on port C is removed (owner).
   Port C is USB-C only again. An RS-232 device, if it ever matters, uses a MAX3232 dongle on a
   USB-C port (D13). No pin moved.
+- Revised 2026-12-07 for PRD v0.7: port C is fitted on every board (owner), since JLCPCB places
+  all SMT parts (ADR 0007). Rule 7 changes; no pin moved.
 
 ## Context
 
@@ -34,11 +36,9 @@ OQ-6. Its owner decisions that shape the pins:
   detect line and its own fault flag.
 - The eFinder ([eFinder Lite mk2](https://github.com/AstroKeith/eFinder_Lite_mk2)) talks LX200 and connects
   through an accessory port.
-- A third accessory port, C, is laid out on the board but left unpopulated: its socket and parts are
-  not fitted at
-  assembly. It is there for a GoTo motor accessory, which the owner deferred. A handset, an eFinder
-  and a GoTo
-  unit make three accessories, and adding a port later would mean a new board.
+- A third accessory port, C, is fitted on every board (PRD v0.7). It is there for a GoTo motor
+  accessory, which the owner deferred. A handset, an eFinder and a GoTo unit make three accessories,
+  and adding a port later would mean a new board.
 - GoTo controllers and DSCs already in the field (ServoCAT, Argo Navis, Sky Commander) use RS-232
   on a 6P4C modular jack (`docs/reference/serial-pinouts.md`). The board doesn't support them:
   those controllers are no longer sold, and newer ones are USB first. If one ever matters, a
@@ -113,8 +113,8 @@ the same port interface. The core has no GPS.
 | GP2 | 4 | Port A CC detect | CC1 and CC2 tied, one 33–47 kΩ pull-up to 3.3 V, so a 5.1 kΩ Rd reads well under 0.8 V; low means a device is attached |
 | GP3 | 5 | Port A 5 V enable | load switch; external pull-down of 8.2 kΩ or less (E9), so the port is off at boot and in reset |
 | GP4 | 6 | Port A fault | load switch fault output, open drain, pull-up |
-| GP5 / GP6 | 7 / 9 | Port C TX / RX (unpopulated) | PIO2 UART |
-| GP7 | 10 | Port C CC detect (unpopulated) | as port A |
+| GP5 / GP6 | 7 / 9 | Port C TX / RX | PIO2 UART |
+| GP7 | 10 | Port C CC detect | as port A |
 | GP8 / GP9 | 11 / 12 | Port B TX / RX | UART1 |
 | GP10 | 14 | Port B CC detect | as port A |
 | GP11 | 15 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less |
@@ -122,20 +122,19 @@ the same port interface. The core has no GPS.
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
-| GP17 | 22 | Port C 5 V enable (unpopulated) | antenna end: slow signal, route inward; pull-down of 8.2 kΩ or less |
+| GP17 | 22 | Port C 5 V enable | antenna end: slow signal, route inward; pull-down of 8.2 kΩ or less |
 | GP18 / GP19 | 24 / 25 | Azimuth encoder A / B | PIO1, consecutive pair (F1); GP18 is at the keep-out edge, route inward |
 | GP20 / GP21 | 26 / 27 | Altitude encoder A / B | PIO1, consecutive pair (F1) |
 | GP22 | 29 | Power-bank keep-alive MOSFET | near the 5 V input (F15) |
 | GP26 / GP27 | 31 / 32 | Power input CC1 / CC2 | ADC0 / ADC1; firmware clears input enable on these pads |
-| GP28 | 34 | Port C fault (unpopulated) | used as a digital input; open drain, pull-up to 3.3 V |
+| GP28 | 34 | Port C fault | used as a digital input; open drain, pull-up to 3.3 V |
 | GP23–25, GP29 | — | not available | CYW43439 and VSYS sensing |
 
 PIO use, by block, because instruction memory is the limit, not state machines:
 
 - PIO0: the CYW43 driver (1 state machine), alone.
 - PIO1: both encoders (2 state machines, one shared 24-instruction program).
-- PIO2: the port C UART (TX and RX, 2 state machines), loaded only when port C is enabled in the
-  hardware facts.
+- PIO2: the port C UART (TX and RX, 2 state machines), loaded when the firmware enables port C.
 
 That is 5 of 12 state machines.
 
@@ -163,10 +162,8 @@ Carrier board rules that come with this pinout:
 6. Each accessory port has series resistors and ESD protection on TX and RX, and a current-limited
    load switch
    on 5 V.
-7. Port C's socket, load switch, ESD part and resistors are placed and routed but marked
-   do-not-populate (DNP).
-   Its 5 V enable has a pull-down, so an unfitted or idle port is off. The enclosure is printed in
-   two versions, with and without the port C opening.
+7. Port C is fitted like ports A and B. Its 5 V enable has a pull-down, so an idle port is off.
+   One enclosure, with three port openings.
 8. Every pull-down that must hold a pin low is external and 8.2 kΩ or less (E9). The firmware drives
    every port
    enable low early in boot, before it enables any input on those pins.
@@ -180,9 +177,8 @@ Carrier board rules that come with this pinout:
 - There are no spare GPIO. A new input means a revision of this ADR, sharing a fault pin (and
   accepting the
   power cycling), or an I2C expander on the expansion header.
-- Fitting port C later needs soldering of a fine-pitch USB-C socket, or a board ordered with it
-  fitted. The
-  firmware already knows its pins.
+- Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
+  ports instead of two.
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may
   power the
   core through the 12 V input.
