@@ -210,8 +210,11 @@ Carrier board rules that come with this pinout:
    runs from 3.3 V, so no RS-232 or 5 V level reaches a GPIO (rule 3). Jack positions 1 and 6 have
    no contact or are left unrouted, and no power goes to the jack.
 10. The 6P4C jack sits on the left edge with ports A and B, away from the encoder jacks on the
-    right edge. If the encoder harness also turns out to use 6P4C, mark the jacks clearly on the
-    enclosure.
+    right edge. The encoder jacks are 8P8C (owner). An 8P8C plug cannot enter the 6P4C jack, but a
+    6P4C plug fits an 8P8C jack and touches contacts 2–7. So an RS-232 cable pushed into an encoder
+    jack can put about ±15 V on encoder lines. The encoder input protection (rule 3) must survive
+    that indefinitely: size each series resistor and clamp for a current-limited RS-232 driver. Label
+    the jacks on the enclosure.
 11. The silkscreen next to the 6P4C jack shows the pinout table above.
 
 ## Consequences
