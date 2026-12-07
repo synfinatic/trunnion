@@ -35,7 +35,16 @@
   in C and serves both through a two-port USB hub chip. It passes each attached serial device to
   the RP2350 as a stream.
 - **The link is UART1 on GP8/GP9** (port B's UART pins), framed so that both ports' data, attach
-  events and bridge status share it. Several hundred kbaud or more; LX200 needs 9600.
+  events and bridge status share it.
+  - **Default speed: 1 Mbaud**, full duplex. Size it for the busiest direction: the sum of the
+    devices' serial rates plus about 25% for framing. Two devices at 115200 need about 260 kbaud,
+    so 1 Mbaud leaves about 4× headroom. LX200 itself needs 9600.
+  - CDC-ACM gadgets such as the eFinder ignore their baud setting and move data at USB speed, but
+    they send little. TinyUSB host fetches data only when it has buffer room, so USB bursts wait
+    on the device side; bytes can be lost only on the link.
+  - Faster is possible (the PL011 runs at several Mbaud on a board trace), but at 1 Mbaud the
+    RP2350's 32-byte receive FIFO already fills in about 320 µs. Go faster only with flow control
+    (GP10 as CTS) or DMA reception, checked on the bench.
 - **The RP2350 keeps port power.** Each USB port keeps its TPS2553, enable and fault pin (GP11
   and GP14 for B, GP17 and GP28 for C) and its diode into the fault LED (ADR 0005). Power policy,
   one port at a time (F19), stays in the main firmware.
