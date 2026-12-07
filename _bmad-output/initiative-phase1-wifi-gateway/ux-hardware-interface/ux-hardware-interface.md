@@ -133,12 +133,12 @@ GP29 serve the CYW43 radio and VSYS sensing).
 | BOOTSEL reachable (F17) | 1 | Module's QSPI_SS, not a GPIO | 0 | Core |
 | GPS (F13) | 2 | Handset UART | 0 | **Handset**, not the core (owner) |
 | Accessory port A | 2 | UART0 TX/RX, 5 V enable, CC detect | 4 | Core |
-| USB bridge for ports B and C (ADR 0008): RP2040 and hub; CC detect on B and C is read by the RP2040 | 2–3 | UART1 link TX/RX, SWD ×2, RUN | 5 | Core |
+| USB bridge for ports B and C (ADR 0008): RP2040 and hub; CC detect on B and C is read by the RP2040 | 2–3 | UART1 link TX/RX/RTS, SWD ×2, RUN | 6 | Core |
 | Accessory ports B and C, USB host (port C kept for a later GoTo unit, takes any USB accessory) | 2–3 | 5 V enable ×2 | 2 | Core |
 | Power input CC1/CC2 read: the power bank's advertised current (default, 1.5 A, 3 A), to warn when it cannot feed an eFinder (owner) | 2 | ADC ×2 | 2 | Core |
 | 5 V fault flag per port (owner): the load switch reports a trip, so the observer is told "port B overloaded" | 2 | Input ×3 | 3 | Core |
 | I2C expansion header | reserve | SDA/SCL | 2 | Core |
-| **Total** | | | **25** | One spare, GP10 (ADR 0008). More inputs later: an I2C expander on the header |
+| **Total** | | | **26** | No spares: GP10 took port B's enable so GP11 could carry link RTS (ADR 0008). More inputs later: an I2C expander on the header |
 
 Not on the core: display, knob, keypad, buttons, buzzer for audio guidance, GPS. They live on the handset.
 Port C exists because a GoTo accessory (deferred, owner) would make three accessories: a handset, an

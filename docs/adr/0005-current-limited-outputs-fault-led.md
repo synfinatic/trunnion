@@ -21,7 +21,7 @@ only.
 
 | Output | Fed from | R_ILIM (1 %) | Limit min–max | EN | FAULT to |
 | --- | --- | --- | --- | --- | --- |
-| Ports A, B, C | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP3, GP11, GP17 with 4.7 kΩ pull-down | GP4, GP14, GP28 + fault LED |
+| Ports A, B, C | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP3, GP10, GP17 with 4.7 kΩ pull-down (port B moved from GP11, ADR 0008) | GP4, GP14, GP28 + fault LED |
 | Encoder 5 V | `+5V_CORE` (behind the hold-up, ADR 0003) | 86.6 kΩ | ≈ 272–347 mA | tied high | fault LED only |
 | I2C 3.3 V | Pico `+3V3` | 232 kΩ | ≈ 100–137 mA | tied high | fault LED only |
 

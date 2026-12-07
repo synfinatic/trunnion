@@ -3,8 +3,8 @@
 - Status: proposed
 - Date: 2026-12-07
 - Requirements: F10, F12, F17, F19, N5, N9, D8, D11
-- Changes: ADR 0002 (rules 5–8, the GP5–GP10 pins, PIO use), PRD F12 (v0.8), CLAUDE.md (bridge
-  firmware rules), the carrier-board design doc
+- Changes: ADR 0002 (rules 5–8, the GP5–GP11 pins, PIO use), ADR 0005 (port B enable pin),
+  PRD F12 (v0.8), CLAUDE.md (bridge firmware rules), the carrier-board design doc
 
 ## Context
 
@@ -42,10 +42,22 @@
   - CDC-ACM gadgets such as the eFinder ignore their baud setting and move data at USB speed, but
     they send little. TinyUSB host fetches data only when it has buffer room, so USB bursts wait
     on the device side; bytes can be lost only on the link.
-  - Faster is possible (the PL011 runs at several Mbaud on a board trace), but at 1 Mbaud the
-    RP2350's 32-byte receive FIFO already fills in about 320 µs. Go faster only with flow control
-    (GP10 as CTS) or DMA reception, checked on the bench.
-- **The RP2350 keeps port power.** Each USB port keeps its TPS2553, enable and fault pin (GP11
+  - **Hardware flow control into the RP2350: UART1 RTS on GP11** to the RP2040's UART0 CTS
+    (its GPIO2). The RP2350's UART deasserts RTS by itself when its receive FIFO fills, and the
+    RP2040's UART stops at the next byte. This covers late interrupts and, above all, settings
+    writes (F8): a 4 KB sector erase stalls code running from flash for tens of ms, and the
+    32-byte FIFO overflows in about 320 µs at 1 Mbaud (about 3 ms even at 115200). To free
+    GP11, port B's enable moves to GP10. The other direction has no CTS pin; the RP2040 runs C
+    and keeps up with DMA. A 10 kΩ pull-up on the RTS line holds the bridge's data while the
+    RP2350 boots or resets, when GP11 floats.
+  - TinyGo's UART has no flow-control option as far as known, so the link adapter sets the
+    PL011's RTS-enable bit itself [ASSUMPTION: check TinyGo's rp2 UART source]. The Pico SDK side
+    is `uart_set_hw_flow()`.
+  - **Future, to investigate: DMA reception on the RP2350.** A DMA channel in ring mode into a
+    circular buffer would take the interrupt handler out of the receive path and allow a faster
+    link. It needs a TinyGo-only adapter (TinyGo's UART has no DMA), a bench test, and a check
+    that its channel doesn't clash with the CYW43 driver's. Not needed at 1 Mbaud with RTS.
+- **The RP2350 keeps port power.** Each USB port keeps its TPS2553, enable and fault pin (GP10
   and GP14 for B, GP17 and GP28 for C) and its diode into the fault LED (ADR 0005). Power policy,
   one port at a time (F19), stays in the main firmware.
 - **The RP2040 reads CC on ports B and C** (Rp to a 3.3 V supply, read by its GPIO) and reports
@@ -53,8 +65,9 @@
 - **The RP2350 can flash and reset the RP2040:** SWD on GP5/GP6 and the RP2040's RUN pin on GP7.
   The bridge image travels inside Trunnion's UF2, so one USB update covers both chips (F17). SWD
   and BOOTSEL test pads allow bench recovery.
-- **Pins:** GP5, GP6, GP7 move from port C to the bridge. GP10 (port B CC) is spare, and it can
-  serve as UART1 CTS. PIO2 is no longer needed for a port UART.
+- **Pins:** GP5, GP6, GP7 move from port C to the bridge. GP10 (was port B CC) takes port B's
+  5 V enable, and GP11 becomes link RTS. No GPIO is spare. PIO2 is no longer needed for a port
+  UART.
 - **Bridge parts:** RP2040 (LQFN-56, LCSC C2040, JLCPCB Extended), 2 MB QSPI flash, 12 MHz
   crystal, its own 3.3 V LDO from `+5V_CORE` so it rides through dips with the core
   (ADR 0003), and the hub chip. ESD at each USB socket. The design doc picks part numbers by

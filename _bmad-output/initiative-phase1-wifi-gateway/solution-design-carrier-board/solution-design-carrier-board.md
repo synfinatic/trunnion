@@ -205,10 +205,10 @@ flowchart LR
     BUF -- GP18–21 --> U1
     UART -- GP0/1 --> U1
     CCD -- GP2 --> U1
-    U1 -- link UART1 GP8/9 --> RP
+    U1 -- link UART1 GP8/9, RTS GP11 --> RP
     U1 -- SWD GP5/6, RUN GP7 --> RP
     U1 -- EN GP3 --> LS
-    U1 -- EN GP11, GP17 --> LSU
+    U1 -- EN GP10, GP17 --> LSU
     LS -- FAULT GP4 --> U1
     LSU -- FAULT GP14, GP28 --> U1
     LS -- FAULT --> FLED
@@ -277,11 +277,11 @@ title block and the board notes.
 | `encoders.kicad_sch` | RJ-45 J2, encoder 5 V switch U4, pull-ups, ESD, RC, two 74LVC2G17 | GP18–GP21 |
 | `accessory_port.kicad_sch` | Port A (TTL serial): USB-C, TPS2553, ESD, series resistors, CC pull-up, EN pull-down, FAULT pull-up, fault diode | GP0–GP4 |
 | `usb_port.kicad_sch` | One USB host port: USB-C, TPS2553, ESD on D+/D−/CC, CC pull-up to `+3V3_BRG`, EN pull-down, FAULT pull-up, fault diode. Used twice (B, C) | per instance, below |
-| `usb_bridge.kicad_sch` | RP2040, QSPI flash, two 12 MHz crystals, bridge LDO, CH334P hub, SWD and BOOTSEL test pads, RUN pull-down | GP5–GP9 |
+| `usb_bridge.kicad_sch` | RP2040, QSPI flash, two 12 MHz crystals, bridge LDO, CH334P hub, SWD and BOOTSEL test pads, RUN pull-down | GP5–GP9, GP11 |
 | `panel_io.kicad_sch` | Status LED, fault LED and diode-OR, WiFi reset button SW1, I2C headers and their TPS2553, test-pad block | GP12, GP13, GP15, GP16 |
 
 Both `usb_port` instances are fitted, so one sheet file serves them with no per-instance DNP.
-GP10 goes to a test pad only (open question 13).
+Port B's enable is on GP10 and link RTS on GP11 (ADR 0008).
 
 ## Parts by block
 
@@ -448,8 +448,8 @@ The crossover rule (ADR 0002 rule 5): the core transmits on D+ and receives on D
 | --- | --- | --- | --- |
 | Receptacle D+ (A6+B6) ↔ hub downstream D+ | `Px_DP` | CH334P DP1 | CH334P DP2 |
 | Receptacle D− (A7+B7) ↔ hub downstream D− | `Px_DM` | CH334P DM1 | CH334P DM2 |
-| CC1 (A5) + CC2 (B5) tied → 39 kΩ to `+3V3_BRG`; 1 kΩ to the RP2040 | `Px_CC` | RP2040 GPIO2 | RP2040 GPIO3 |
-| TPS2553 EN; 4.7 kΩ to GND (E9) | `Px_EN` | **GP11** (pin 15) | **GP17** (pin 22) |
+| CC1 (A5) + CC2 (B5) tied → 39 kΩ to `+3V3_BRG`; 1 kΩ to the RP2040 | `Px_CC` | RP2040 GPIO6 | RP2040 GPIO7 |
+| TPS2553 EN; 4.7 kΩ to GND (E9) | `Px_EN` | **GP10** (pin 14) | **GP17** (pin 22) |
 | TPS2553 FAULT; 10 kΩ to `+3V3`; fault-LED diode | `Px_FLT` | **GP14** (pin 19) | **GP28** (pin 34) |
 | TPS2553 IN / OUT | `+5V_RAIL` / `+5V_Px` | | |
 | Receptacle VBUS A4/A9/B4/B9 | `+5V_Px`; 22 µF + 100 nF | | |
@@ -466,9 +466,10 @@ pull-downs. The RP2040 GPIO numbers are a starting point for the bridge firmware
 | --- | --- | --- | --- |
 | U11 RP2040 | GPIO0 (UART0 TX) | `BRG_RX` → **GP9** (pin 12) | Bridge link, crossed: RP2040 TX to RP2350 UART1 RX |
 | U11 | GPIO1 (UART0 RX) | `BRG_TX` ← **GP8** (pin 11) | RP2350 UART1 TX to RP2040 RX |
+| U11 | GPIO2 (UART0 CTS) | `BRG_RTS` ← **GP11** (pin 15) | RP2350 UART1 RTS: pauses the bridge when the RP2350's receive FIFO fills. 10 kΩ pull-up to `+3V3`: while the RP2350 boots or resets (watchdog, N10), GP11 floats, RTS reads deasserted and the bridge holds its data instead of losing it |
 | U11 | SWCLK / SWDIO | `BRG_SWCLK` / `BRG_SWDIO` ← **GP5 / GP6** (pins 7/9) | Also on test pads for a bench probe |
 | U11 | RUN | `BRG_RUN` ← **GP7** (pin 10) | 4.7 kΩ to GND (E9): the bridge stays in reset until firmware drives GP7 high |
-| U11 | GPIO2 / GPIO3 | `PB_CC` / `PC_CC` | Attach detect, read as digital (5.1 kΩ Rd reads under 0.4 V) |
+| U11 | GPIO6 / GPIO7 | `PB_CC` / `PC_CC` | Attach detect, read as digital (5.1 kΩ Rd reads under 0.4 V) |
 | U11 | USB_DP / USB_DM | 27 Ω each → `HUB_UDP` / `HUB_UDM` | 90 Ω pair to the hub's upstream port |
 | U11 | QSPI_SS | `BRG_QSPI_SS`; 1 kΩ to a BOOTSEL test pad | Bench recovery: ground the pad at power-up for the RP2040 UF2 drive |
 | U11 | XIN / XOUT | 12 MHz crystal Y1 | Load capacitors and 1 kΩ XOUT resistor per the RP2040 hardware design guide |
@@ -503,7 +504,7 @@ Check the CH334P pin numbers against datasheet figure 1-1 when drawing the symbo
 - rails: `VBUS_USB`, `VIN_BARREL`, `+5V_BUCK`, `+5V_RAIL`, `+5V_CORE`, `+3V3`, `GND` ×2,
   `+5V_ENC`, `+5V_PA`, `+5V_PB`, `+5V_PC`, `+3V3_I2C`;
 - signals: `RUN`, `AZ_A`, `AZ_B`, `ALT_A`, `ALT_B` (buffered), `PA_TX`, `PA_RX`, `BRG_TX`,
-  `BRG_RX`, `BRG_RUN`, `BRG_SWCLK`, `BRG_SWDIO`, GP10 (spare), `FLT_ANY`, `KA_D`, `MUX_ST`;
+  `BRG_RX`, `BRG_RUN`, `BRG_RTS`, `BRG_SWCLK`, `BRG_SWDIO`, `FLT_ANY`, `KA_D`, `MUX_ST`;
 - the RP2040 BOOTSEL pad, and `+3V3_BRG` with the rails.
 
 ## Layout rules that shape the schematic
@@ -636,7 +637,7 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | Handset in a USB port | F12, D4, ADR 0008 | Plug a handset (or a TTL dummy with 330 Ω series resistors and a 5.1 kΩ Rd) into port B; scope D− and the dummy's TX current during the hub's resets | Current under ~10 mA; nothing enumerates; firmware cuts the port's power within a few seconds and shows the wrong-port pattern |
 | USB device in port A | F12, ADR 0008 | Plug the eFinder or a USB serial adapter into port A. Before starting UART0, firmware reads GP0 with a weak pull-down | GP0 reads high (the device's 1.5 kΩ D+ pull-up); firmware reports a USB device on port A and shows the wrong-port pattern. A handset on port A reads low |
 | Back-feed into a disabled port | ADR 0002, ADR 0005 | Powered hub into a disabled port | No current into `+5V_RAIL`. Record whether FAULT asserts while EN is low |
-| Port enables low from power-up | N5, E9 | Scope GP3/GP11/GP17, `BRG_RUN` and each `+5V_Px` from plug-in | No port 5 V and no bridge activity until firmware enables them |
+| Port enables low from power-up | N5, E9 | Scope GP3/GP10/GP17, `BRG_RUN` and each `+5V_Px` from plug-in | No port 5 V and no bridge activity until firmware enables them |
 | Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from USB and from 12 V; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts. Size C_HOLD from the measured dip |
 | Port voltage under load | N7, ADR 0003 | 12 V in, 2 A total across the ports | Every port ≥ 4.75 V |
 | Same from USB | ADR 0003 | 3 A USB-C source, 2 A load | Record port voltages; encoders ≥ 4.5 V |
@@ -671,7 +672,7 @@ FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electroni
 | 10 | Phase 2 hooks, not built: a "dew mode" that uses the keep-alive resistors as a heater; conformal coating for dew | Owner | Phase 2 |
 | 11 | Review the buck inductor value (6.8–10 µH assumed, not 4.7 µH) against the TPS54302 datasheet design steps: ripple at 16 V in, Isat ≥ 3 A plus ripple | Schematic author | Before layout |
 | 12 | Review Pico pin 40 (VBUS) on `VBUS_USB`: it gives USB sense but adds a second path into VSYS through the module's D1, beside the mux path. Confirm the mux path carries the load | Schematic author, bench | Before layout |
-| 13 | GP10 is spare (ADR 0008). Wire it to the RP2040 as UART1 CTS for link flow control, or leave it on a test pad? | Owner, with the link protocol design | Before the schematic |
+| 13 | **Settled (ADR 0008):** port B's enable moved to GP10 and GP11 carries UART1 RTS to the RP2040's CTS. Left open: DMA reception on the RP2350 as a future option for a faster link | Owner, with the link protocol design | Before the schematic |
 | 14 | Bridge flash, crystal and LDO part numbers and JLCPCB stock; RP2040 stock and price | Schematic author | Before the schematic |
 | 15 | The bridge draws ~50 mA when running, against N6's 200 mA core average. When B or C is in use, can the RP2040 sleep (dormant, woken by a CC edge) while nothing is attached? | Firmware, bench | With the bridge firmware |
 | 16 | CH334P pins 13–16 and the exposed pad size, from datasheet figure 1-1 and the package drawing | Schematic author | Before the schematic |

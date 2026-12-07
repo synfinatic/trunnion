@@ -19,7 +19,8 @@
   all SMT parts (ADR 0007). Rule 7 changes; no pin moved.
 - Revised 2026-12-07 for ADR 0008 and PRD v0.8: ports B and C become USB host ports, served by
   an RP2040 bridge. GP5–GP7 move from port C to the bridge (SWD and RUN), GP8/GP9 become the
-  bridge link, and GP10 is spare. Port power pins don't move. Rules 5, 6, 7 and 8 change.
+  bridge link. Port B's 5 V enable moves from GP11 to GP10 so that GP11 can be UART1 RTS for the
+  link (hardware flow control into the RP2350). Rules 5, 6, 7 and 8 change.
 
 ## Context
 
@@ -117,8 +118,8 @@ interface. The core has no GPS.
 | GP5 / GP6 | 7 / 9 | Bridge SWCLK / SWDIO | flashes the RP2040 (ADR 0008); PIO2 while flashing |
 | GP7 | 10 | Bridge RUN | RP2040 reset; external pull-down of 8.2 kΩ or less, so the bridge stays in reset until firmware releases it |
 | GP8 / GP9 | 11 / 12 | Bridge link TX / RX | UART1, to the RP2040's UART (ADR 0008) |
-| GP10 | 14 | spare | test pad; can serve as UART1 CTS for the bridge link |
-| GP11 | 15 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less |
+| GP10 | 14 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less (moved from GP11, ADR 0008) |
+| GP11 | 15 | Bridge link RTS | UART1 RTS to the RP2040's CTS: the RP2350's UART pauses the bridge in hardware when its receive FIFO fills (ADR 0008) |
 | GP12 / GP13 | 16 / 17 | I2C expansion header SDA / SCL | I2C0; GP13 is at the keep-out edge, route inward |
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
@@ -175,9 +176,9 @@ Carrier board rules that come with this pinout:
 ## Consequences
 
 - No pins are needed for any display, knob, keypad or buzzer. Later phases add handsets, not board revisions.
-- One GPIO is spare, GP10 (ADR 0008). Beyond that, a new input means a revision of this ADR,
-  sharing a fault pin (and accepting the power cycling), or an I2C expander on the expansion
-  header.
+- There are no spare GPIO (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008).
+  A new input means a revision of this ADR, sharing a fault pin (and accepting the power
+  cycling), or an I2C expander on the expansion header.
 - Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
   ports instead of two. The USB bridge on ports B and C adds about $2.50–3 (ADR 0008).
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may
