@@ -27,6 +27,7 @@
 - Revised 2026-12-07 for ADR 0009 decision 8 and PRD v0.12: GP26/GP27 carry a TTL serial link
   on the POWER port's D+/D− for the D14 hub, as a PIO UART in PIO2. Rules 5 and 6 change; no
   spare GPIO again.
+- Revised 2026-12-07 for ADR 0010: two INA226s on I2C0 read the barrel and the 5 V rail.
 
 ## Context
 
@@ -127,7 +128,7 @@ interface. The core has no GPS.
 | GP8 / GP9 | 11 / 12 | Bridge link TX / RX | UART1, to the RP2040's UART (ADR 0008) |
 | GP10 | 14 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less (moved from GP11, ADR 0008) |
 | GP11 | 15 | Bridge link RTS | UART1 RTS to the RP2040's CTS: the RP2350's UART pauses the bridge in hardware when its receive FIFO fills (ADR 0008) |
-| GP12 / GP13 | 16 / 17 | I2C0 SDA / SCL: PD trigger and expansion header | the POWER port's PD trigger is on this bus, so pull-ups are fitted (ADR 0009); GP13 is at the keep-out edge, route inward |
+| GP12 / GP13 | 16 / 17 | I2C0 SDA / SCL: PD trigger, voltage sense and expansion header | the POWER port's PD trigger (ADR 0009) and two INA226s (ADR 0010) are on this bus, so pull-ups are fitted; GP13 is at the keep-out edge, route inward |
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
@@ -191,8 +192,8 @@ Carrier board rules that come with this pinout:
   (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008.) A new input means a
   revision of this ADR, sharing a fault pin (and accepting the power cycling), or an I2C
   expander on the expansion header. Analog readings go the same way: the barrel input voltage
-  is read by an INA219 on I2C0 (ADR 0010), not by an ADC pin. I2C0 carries the PD trigger and
-  the INA219 on the board, so header sensors must avoid their addresses.
+  and the 5 V rail are read by two INA226s on I2C0 (ADR 0010), not by ADC pins. I2C0 carries
+  the PD trigger and both INA226s on the board, so header sensors must avoid their addresses.
 - Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
   ports instead of two. The USB bridge on ports B and C adds about $2.50–3 (ADR 0008).
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may

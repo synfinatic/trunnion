@@ -98,7 +98,7 @@ powers the board when nothing else does.
    - **No back-feed.** The switch blocks reverse current, so neither source drives the other: no
      12 V out of the USB-C socket into a bank. It replaces the ideal diode on this path.
    - Its input rating must cover the barrel's surge clamp (the SMBJ18A clamps near 29 V); check
-     at layout, as for the INA219 (ADR 0010).
+     at layout, as ADR 0010 does for the barrel's INA226.
 
    The buck (ADR 0003: ≥ 18 V in,
    3 A out, 5.1–5.2 V) makes the 5 V rail. 9 V is chosen over 12 V because nearly every PD bank
@@ -150,11 +150,12 @@ Source capacity used by the F19 warning rule:
 | No PD contract, barrel present (barrel feeds the buck) | 3.0 A (the buck's rating) |
 | Only USB/DATA (a laptop) | Unknown: warn only when an eFinder is attached |
 
-Since ADR 0010 the firmware knows the barrel is present from the INA219's reading of
+Since ADR 0010 the firmware knows the barrel is present from an INA226's reading of
 `VIN_BARREL`. With POWER detached and no barrel reading it still assumes 3 A, as ADR 0003 did
 when there was no voltage on CC. With both connected, the priority switch makes the source
 known: a 9 V PD contract means POWER feeds the buck; no contract with a barrel reading means the
-barrel does, whatever 5 V a bank on POWER adds.
+barrel does, whatever 5 V a bank on POWER adds. A second INA226 reads the 5 V rail itself
+(ADR 0010), so a sustained sag below about 4.8 V warns whatever the table says.
 The rule is plain Go with table-driven tests (`internal/power`).
 
 Estimated added cost (small quantity, not quoted): USB-C socket ~$0.15–0.30, PD trigger
@@ -176,8 +177,8 @@ inside the N9 margin (*estimate*). Check JLCPCB stock for each part before layou
   make the difference obvious. This is the main risk to ease of use.
 - The firmware gains one I2C driver behind an interface, read at boot and on attach, never per
   `Q`. The I2C0 bus now has a part on the board, so its pull-ups are fitted on the carrier.
-- GP26/GP27 go to the hub link, so ADR 0002's "no spare GPIO" holds again. A battery-voltage
-  divider on the core is not possible without an I2C ADC; the hub meters the battery instead.
+- GP26/GP27 go to the hub link, so ADR 0002's "no spare GPIO" holds again. Voltage readings
+  come over I2C0 instead: two INA226s read the barrel and the 5 V rail (ADR 0010).
 - A D14 hub powers the core and talks to it over one stock USB-C cable. USB/DATA stays free for
   the Mac, and the link doesn't depend on WiFi.
 - With a PD bank on POWER and a 12 V battery on the barrel, the bank runs the core and the

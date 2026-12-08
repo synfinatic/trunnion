@@ -10,10 +10,12 @@ comes with D14. D14 also gains design notes: an INA228 meters the whole kit, the
 heaters before the core, and a hard low-voltage floor protects the battery. Updates the hardware
 table and D14.
 
-Also in v0.12: an INA219 on I2C0 reads the barrel input voltage on every board (owner, ADR 0010),
-so an observer on a 12 V battery gets its voltage and a low-battery warning without a D14 hub
-(new F20). Voltage only: the core's own current is not useful. The reading also tells F19 that
-the barrel is present.
+Also in v0.12: two INA226s on I2C0 read the barrel input voltage and the 5 V rail on every board
+(owner, ADR 0010), so an observer on a 12 V battery gets its voltage and a low-battery warning
+without a D14 hub (new F20). Voltage only: the core's own current is not useful. The barrel
+reading also tells F19 that the barrel is present, and the rail reading lets F19 warn on a
+measured sag. The INA226 replaces a first choice of INA219, whose 26 V limit sat below the
+barrel's surge clamp; the INA226 is cheaper (owner), factory-trimmed and needs no calibration.
 
 Also in v0.12: the ideal-diode OR at the buck input becomes a priority power switch that prefers
 POWER at 9 V PD over the barrel (owner, ADR 0009 decision 2). With the OR, a 12 V battery always
@@ -202,8 +204,8 @@ for, built later.
 | F16 | Up to 4 named telescope profiles, each holding its axis config (F2) and reserved space for Phase 1.5 structural alignment terms (A4). The active profile is chosen in the web UI (F7) or over the USB console (F10) and persists across power cycles. Changing the active profile, or saving any other setting, drops every connected client; counts are kept so SkySafari's alignment survives the reconnect | P0 |
 | F18 | A recessed WiFi reset button on the box restores the WiFi settings to their defaults when held, so an observer locked out of the access point can recover with no laptop. There is no power switch: the observer unplugs the power | P0 (owner: F7 lets the user change WiFi settings, so recovery is required; hold time set in E02) |
 | F17 | Firmware is updated over USB only. The firmware reboots into the RP2350 bootloader on a USB command, so a laptop can flash it without opening the enclosure; BOOTSEL stays reachable for recovery. No over-the-air (WiFi) update | P0 |
-| F19 | Accessory power: the firmware enables accessory ports one at a time, never together. It adds a fixed budget for each attached device (core 0.5 A, handset 0.3 A, eFinder 1.0 A, GoTo logic 0.2 A; estimates until measured) and warns in the web page (F7) and on the USB console (F10) when the sum exceeds what the source offers, as the POWER port's PD trigger reports it over I2C. A 9 V PD contract counts as up to 3 A (the buck's rating); default USB power and a laptop on USB/DATA count as unknown and warn only when an eFinder is attached; barrel power, detected by the F20 reading, counts as 3 A. It never turns a port off for budget reasons (ADR 0003, ADR 0009) | P2 (with the F12 firmware) |
-| F20 | Battery voltage: an INA219 on I2C0 reads the barrel input voltage (voltage only, no shunt). The core shows it in the web page (F7) and on the USB console (F10) and warns below a threshold the observer sets for their battery (default 11.8 V for 12 V lead-acid or AGM, *estimate*; can be lowered or turned off for LiFePO4). Read every few seconds, never per `Q`. It warns only and never turns anything off. A reading above about 6 V tells F19 the barrel is present. With a 9 V PD bank on POWER as well, the bank runs the core and the battery is only watched; if the bank dies, the battery takes over without a reset (ADR 0009, ADR 0010) | P0 hardware, P1 firmware |
+| F19 | Accessory power: the firmware enables accessory ports one at a time, never together. It adds a fixed budget for each attached device (core 0.5 A, handset 0.3 A, eFinder 1.0 A, GoTo logic 0.2 A; estimates until measured) and warns in the web page (F7) and on the USB console (F10) when the sum exceeds what the source offers, as the POWER port's PD trigger reports it over I2C. A 9 V PD contract counts as up to 3 A (the buck's rating); default USB power and a laptop on USB/DATA count as unknown and warn only when an eFinder is attached; barrel power, detected by the F20 reading, counts as 3 A. An INA226 also reads the 5 V rail, and a sustained sag below about 4.8 V (*estimate*) warns whatever the budget says. It never turns a port off for budget reasons (ADR 0003, ADR 0009) | P2 (with the F12 firmware) |
+| F20 | Battery voltage: an INA226 on I2C0 reads the barrel input voltage (voltage only, no shunt). The core shows it in the web page (F7) and on the USB console (F10) and warns below a threshold the observer sets for their battery (default 11.8 V for 12 V lead-acid or AGM, *estimate*; can be lowered or turned off for LiFePO4). Read every few seconds, never per `Q`. It warns only and never turns anything off. A reading above about 6 V tells F19 the barrel is present. With a 9 V PD bank on POWER as well, the bank runs the core and the battery is only watched; if the bank dies, the battery takes over without a reset (ADR 0009, ADR 0010) | P0 hardware, P1 firmware |
 
 F3's wire format and the wake-up burst come from published BBox/Tangent descriptions and SkySafari
 support posts, listed in Sources. Whether port 4030 works for Basic Encoder mode is unverified: one
@@ -302,7 +304,7 @@ pre-certified.
 | Accessory ports | 3× USB-C, all fitted (F12): port A TTL serial with series resistors; ports B and C USB 2.0 host through an RP2040 (TinyUSB) and a CH334P hub (ADR 0008). Each with a load switch (≈ 1 A, fault flag), CC detect and ESD protection | Handsets, an eFinder and a GoTo controller without a new board; stock cables for the USB devices people own |
 | GPS | None on the core; handsets carry one (F13) | The core box sits low on the rocker with a poor sky view, and only handset users need it |
 | Controls | Recessed WiFi reset button (F18); no power switch | Recovery without a laptop |
-| Battery voltage | INA219 on I2C0 reading `VIN_BARREL` after the reverse-polarity FET and TVS, shunt inputs tied together, no shunt (F20); protection against the TVS's ~29 V clamp, or the 36 V INA226 instead, decided at layout (ADR 0010) | An observer on a 12 V battery gets a low-battery warning without a D14 hub, for about $0.40–0.80 (*estimate*) |
+| Voltage sense | Two INA226s on I2C0, voltage only, no shunt: one reads `VIN_BARREL` after the reverse-polarity FET and TVS (F20), one reads the shared 5 V rail (F19). The 36 V bus input covers the TVS's ~29 V clamp; 0.1% maximum gain error, so no calibration (ADR 0010) | An observer on a 12 V battery gets a low-battery warning without a D14 hub, and a weak source shows up as a measured rail sag |
 | Expansion header | I2C header (3.3 V, GND, SDA, SCL), unpopulated; shares I2C0 with the PD trigger, so its pull-ups are on the board | A temperature/pressure/humidity sensor can be added later (e.g. dew warning) at near-zero board cost |
 | Power bank keep-alive | Resistor load on the 5 V rail, switched by a MOSFET from one GPIO (F15); same draw from a 9 V or 5 V bank | No standard USB signal keeps a bank awake; most turn off below roughly 50–100 mA (*inference — varies by bank*) |
 | Indicator | One red LED with PWM dimming, plus off | Dark adaptation |
@@ -430,6 +432,8 @@ until people ask for it).
 - [ ] Firmware flashes over USB from a laptop without opening the enclosure (F17)
 - [ ] On the barrel input from 7 V to 16 V, the web page shows the voltage within 0.1 V of a
       meter, and warns once it falls below the set threshold (F20)
+- [ ] With a 5 V bank without PD on POWER and enough accessory load to pull the rail below
+      4.8 V, the web page warns of the sag (F19)
 - [ ] Holding the WiFi reset button restores default WiFi settings, and a phone can join the access
       point again (F18)
 
