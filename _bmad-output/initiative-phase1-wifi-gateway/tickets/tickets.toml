@@ -1,0 +1,27 @@
+# Phase 1 epics, in build order. Adopted verbatim from the initiative PRD Epic map (E01..E03).
+
+[[epic]]
+id = 1
+slug = "epic-walking-skeleton"
+title = "Walking skeleton and TinyGo spike"
+description = "SkySafari, as a Basic Encoder System, tracks both axes over the access point on a bare Pico 2 W, and the TinyGo spike has its numbers."
+covers = ["E01", "CAP-1", "CAP-2", "CAP-3", "CAP-7"]
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+
+[[epic]]
+id = 2
+slug = "epic-profiles-settings-web-ui"
+title = "Profiles, settings and phone web UI"
+description = "An observer switches telescope profiles and edits settings from a phone or the USB console, and the settings survive power cycles and USB flashing."
+covers = ["E02", "CAP-4", "CAP-6"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "the position snapshot, USB console, BBox TCP server, access point and bench harness core" }]
+
+[[epic]]
+id = 3
+slug = "epic-field-robustness"
+title = "Field robustness"
+description = "A field session survives phone reconnects, several clients and a sleepy power bank with no reboot or count loss."
+covers = ["E03", "CAP-2", "CAP-5"]
+okrs = ["OKR-2", "OKR-3", "OKR-4", "OKR-5"]
+after = [{ epic = 1, needs = "the BBox TCP server and the bench harness core" }, { epic = 2, needs = "the settings store for keep-alive and LED settings" }]

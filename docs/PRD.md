@@ -1,6 +1,9 @@
 # Trunnion — Product Requirements Document
 
-Dec 7, 2026 · @Aaron · Status: Draft v0.11
+Dec 7, 2026 · @Aaron · Status: Draft v0.12
+
+**Changes in v0.12.** The pointing acceptance test is set to 8 of 10 targets in a 1° field (the
+Phase 1 initiative's OKR-1 Passable bar). D8 records the completed datasheet check.
 
 **Changes in v0.11.** Power moves to its own USB-C port (owner, ADR 0009). The one USB-C port was
 both the power input and the Pico's data port, so a power bank there left no way to plug in a
@@ -347,7 +350,7 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 | D5 | Display type (per handset) | SSD1306 mono OLED + red filter; colour OLED driven red-only; red LED segments | Prototype two; dark adaptation decides, measured at the eyepiece | Phase 2 prototype |
 | D6 | Time and site source | From SkySafari over LX200; GPS module; manual entry in web UI | **Decided (changed in v0.3):** no GPS on the core. Any connected source sets time and site (F13); handsets carry the GPS | Decided |
 | D7 | Plate-solver interface | LX200 sync (`:CM#`) over accessory UART or TCP; custom protocol | **eFinder decided:** LX200 over an accessory port. Checked in eFinder Lite mk2 source: it reads site, time and position, and syncs with `:Sr`/`:Sd`/`:CM#`. Since v0.8 it plugs into port B or C with its stock USB cable (ADR 0008); no move to its Pi UART. To answer its Nexus probe (`:P#`), Trunnion acts like a Nexus DSC Pro, or the eFinder (GPL-3.0) gets a Trunnion mode that also pushes its GPS site and time. Other solvers (PiFinder) still to check | Phase 3 start |
-| D8 | Pinout | Choose pins ad hoc; derive from an inventory | **Decided: ADR 0002** (`docs/adr/0002-pinout-pico2w-carrier.md`), from the inventory in the hardware interaction spec; pin functions and the antenna keep-out still to check against the Pico 2 W datasheet. Original recommendation: derive from a hardware interface inventory: every component across all phases (encoders, GPS, accessory port, display, buttons, power, keep-alive load, LED, I2C header) and the signals each needs. First revisit the long-term hardware UI/UX (display, buttons, LEDs, connectors, enclosure controls across all phases) so the board needs no respin for later phases. The inventory then drives the KiCad files and the firmware's single hardware-facts file in parallel; record it as an ADR | Before any Phase 1 code and before the carrier board track |
+| D8 | Pinout | Choose pins ad hoc; derive from an inventory | **Decided: ADR 0002** (`docs/adr/0002-pinout-pico2w-carrier.md`), from the inventory in the hardware interaction spec; pin functions and the antenna keep-out checked against the RP2350 and Pico 2 W datasheets on 2026-12-06. Original recommendation: derive from a hardware interface inventory: every component across all phases (encoders, GPS, accessory port, display, buttons, power, keep-alive load, LED, I2C header) and the signals each needs. First revisit the long-term hardware UI/UX (display, buttons, LEDs, connectors, enclosure controls across all phases) so the board needs no respin for later phases. The inventory then drives the KiCad files and the firmware's single hardware-facts file in parallel; record it as an ADR | Before any Phase 1 code and before the carrier board track |
 | D9 | Phase for station mode (F6) | Phase 1.5; Phase 2 | AP mode only in Phase 1 (decided). Station mode first needs a way to find the device's IP with no display and no Bluetooth app (owner rule). Candidates: Alpaca UDP discovery (Phase 1.5, F11), mDNS name, USB console, router reservation. Alpaca discovery suggests pairing station mode with Phase 1.5 (*inference*). Pick when Phase 1 ships | Phase 1 ship |
 | D10 | Phase 1.5 protocol | Alpaca first; LX200 first; both | **LX200 first, then Alpaca (owner).** LX200 serves the eFinder, handset-less SkySafari alignment and time and site, and lets Trunnion feed ScopeDog (D11). Alpaca follows for discovery and a richer API | Decided |
 | D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port B or C (USB, v0.8) with its own MCU, drivers and motor power; the core sends targets and rates. Standing in for the DSC behind a ServoCAT-class controller (v0.5) was dropped in v0.6: those controllers are no longer sold, and it would need RS-232 (D13). Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
@@ -390,8 +393,8 @@ until people ask for it).
 
 - [ ] N1 count-integrity test passes on both axes
 - [ ] SkySafari connects as Basic Encoder System over AP and holds a session for 6 h (N10)
-- [ ] Side-by-side field test against SkySafari's own alignment: targets land in a 1° field after a
-      two-star alignment, same as a known-good gateway
+- [ ] Side-by-side field test against SkySafari's own alignment: at least 8 of 10 targets
+      land in a 1° field after a two-star alignment, beside a known-good gateway (OKR-1)
 - [ ] 50 phone WiFi reconnects with no reboot and no count loss (N10)
 - [ ] Boot to ready and query latency meet their required values (N5, N4)
 - [ ] Power draw and runtime meet N6
