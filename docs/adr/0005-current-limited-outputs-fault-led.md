@@ -3,6 +3,8 @@
 - Status: proposed
 - Date: 2026-12-06
 - Requirements: F12, N5, N10, F1, F9
+- Revised 2026-12-08 for ADR 0011: port C's switch is gone and the Pi Zero 2 W bay gets one.
+  Port B's enable is GP10. Still five switches.
 
 ## Context
 
@@ -21,7 +23,8 @@ only.
 
 | Output | Fed from | R_ILIM (1 %) | Limit min–max | EN | FAULT to |
 | --- | --- | --- | --- | --- | --- |
-| Ports A, B, C | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP3, GP10, GP17 with 4.7 kΩ pull-down (port B moved from GP11, ADR 0008) | GP4, GP14, GP28 + fault LED |
+| Ports A, B | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP3, GP10 with 4.7 kΩ pull-down | GP4, GP14 + fault LED |
+| Pi bay 5 V (ADR 0011) | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP11 with 4.7 kΩ pull-down | fault LED only |
 | Encoder 5 V | `+5V_CORE` (behind the hold-up, ADR 0003) | 86.6 kΩ | ≈ 272–347 mA | tied high | fault LED only |
 | I2C 3.3 V | Pico `+3V3` | 232 kΩ | ≈ 100–137 mA | tied high | fault LED only |
 
@@ -33,8 +36,13 @@ One dim red fault LED is lit by any FAULT flag through a Schottky diode-OR (`+3V
 - A short on any output can't reset the core or stop the encoders (N10). The user sees the fault LED
   at once.
 - Five TPS2553 at about $0.23 each.
-- The encoder and I2C faults have no GPIO, so firmware can't report which output tripped. The fault
-  LED plus the port flags narrow it down. The pinout has no spare pins.
+- The encoder, I2C and Pi bay faults have no GPIO, so firmware can't report which output tripped.
+  The fault LED plus the port flags narrow it down; a Pi bay that trips also never raises its
+  running line (ADR 0002, GP28). The pinout has no spare pins.
+- The Pi bay's limit (1.20 A minimum) must cover a Pi Zero 2 W, its USB camera and the Pi's
+  boot inrush. F19 budgets 1.0 A until measured; a bench check before the schematic.
+- The switch's reverse blocking stops a cable in the Pi's own power socket from feeding
+  `+5V_RAIL` while the bay is off.
 - Whether the TPS2553 flags reverse voltage while EN is low isn't in the datasheet. It is a bench
   check.
 - The hardware interaction spec's inventory needs the fault LED added. That is for the UX owner.
