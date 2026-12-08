@@ -59,7 +59,8 @@ Options considered:
 
 Fit two INA226s on every board (JLCPCB places them, ADR 0007), each a voltmeter on I2C0 with no
 shunt resistor. The part is the commercial **INA226AIDGSR** (VSSOP-10, LCSC C49851, JLCPCB
-Extended; 37,067 in stock, $0.66 at 1 and $0.375 at 2,500 on 2026-12-07, owner), not the
+Extended; 37,067 in stock on 2026-12-07, owner: $0.66 at 1, $0.55 at 10, $0.47 at 30, $0.41 at
+100, $0.375 at 1,000), not the
 INA226AQDGSRQ1 (C2653835, $5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but its
 specs are not TI's and it would need its own datasheet check; not chosen.
 
@@ -103,8 +104,9 @@ specs are not TI's and it would need its own datasheet check; not chosen.
   estimate. A weak bank without PD, or a laptop on USB/DATA running an eFinder, now shows up as a
   reading.
 - No calibration step for builders or users, and no surge-protection parts for the sense inputs.
-- Two INA226AIDGSRs cost about $0.75 a board at 2,500 (owner's JLCPCB check, 2026-12-07),
-  inside the N9 margin. Check stock again before ordering (ADR 0007).
+- Two INA226AIDGSRs cost about $1.10 a board in a 5-board JLCPCB run ($0.55 each at 10) and
+  about $0.95 at 15 boards (owner's JLCPCB check, 2026-12-07), inside the N9 margin. Check stock
+  again before ordering (ADR 0007).
 - I2C0 carries three parts on the board (PD trigger, two INA226s) plus whatever sits on the
   header. A short on the header cable can hang the bus and stop every reading; the firmware must
   time out and recover I2C transfers, not block on them.
