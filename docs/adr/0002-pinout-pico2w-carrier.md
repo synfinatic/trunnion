@@ -24,6 +24,10 @@
 - Revised 2026-12-07 for ADR 0009 and PRD v0.11: power moves to a separate USB-C "POWER" port
   with a PD trigger on I2C0. The Pico's USB goes to its own "USB/DATA" port. GP26/GP27 no
   longer read CC and become spare. Rules 2, 4 and 7 change.
+- Revised 2026-12-07 for ADR 0009 decision 8 and PRD v0.13: GP26/GP27 carry a TTL serial link
+  on the POWER port's D+/D− for the D14 hub, as a PIO UART in PIO2. Rules 5 and 6 change; no
+  spare GPIO again.
+- Revised 2026-12-07 for ADR 0010: two INA226s on I2C0 read the barrel and the 5 V rail.
 
 ## Context
 
@@ -124,7 +128,7 @@ interface. The core has no GPS.
 | GP8 / GP9 | 11 / 12 | Bridge link TX / RX | UART1, to the RP2040's UART (ADR 0008) |
 | GP10 | 14 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less (moved from GP11, ADR 0008) |
 | GP11 | 15 | Bridge link RTS | UART1 RTS to the RP2040's CTS: the RP2350's UART pauses the bridge in hardware when its receive FIFO fills (ADR 0008) |
-| GP12 / GP13 | 16 / 17 | I2C0 SDA / SCL: PD trigger and expansion header | the POWER port's PD trigger is on this bus, so pull-ups are fitted (ADR 0009); GP13 is at the keep-out edge, route inward |
+| GP12 / GP13 | 16 / 17 | I2C0 SDA / SCL: PD trigger, voltage sense and expansion header | the POWER port's PD trigger (ADR 0009) and two INA226s (ADR 0010) are on this bus, so pull-ups are fitted; GP13 is at the keep-out edge, route inward |
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
@@ -132,7 +136,7 @@ interface. The core has no GPS.
 | GP18 / GP19 | 24 / 25 | Azimuth encoder A / B | PIO1, consecutive pair (F1); GP18 is at the keep-out edge, route inward |
 | GP20 / GP21 | 26 / 27 | Altitude encoder A / B | PIO1, consecutive pair (F1) |
 | GP22 | 29 | Power-bank keep-alive MOSFET | near the 5 V input (F15) |
-| GP26 / GP27 | 31 / 32 | spare | ADC0 / ADC1, not 5 V tolerant; freed by ADR 0009, which reads the source over I2C |
+| GP26 / GP27 | 31 / 32 | POWER port link TX (D+) / RX (D−) | PIO2 UART for the D14 hub (ADR 0009 decision 8); not 5 V tolerant, so series resistors and ESD clamps; GP26 stays an input until a hub says hello |
 | GP28 | 34 | Port C fault | used as a digital input; open drain, pull-up to 3.3 V |
 | GP23–25, GP29 | — | not available | CYW43439 and VSYS sensing |
 
@@ -140,9 +144,10 @@ PIO use, by block, because instruction memory is the limit, not state machines:
 
 - PIO0: the CYW43 driver (1 state machine), alone.
 - PIO1: both encoders (2 state machines, one shared 24-instruction program).
-- PIO2: the SWD programmer for the RP2040 bridge (ADR 0008), loaded only while flashing it.
+- PIO2: the SWD programmer for the RP2040 bridge (ADR 0008), loaded only while flashing it;
+  afterwards, the POWER port's UART for the D14 hub (2 state machines, ADR 0009).
 
-That is 3 of 12 state machines in normal running.
+That is 3 of 12 state machines in normal running, or 5 with the hub link.
 
 Carrier board rules that come with this pinout:
 
@@ -164,9 +169,11 @@ Carrier board rules that come with this pinout:
    them, since PD signals over CC (ADR 0009). USB/DATA carries 5.1 kΩ Rd on each CC line.
 5. Port A gets a USB-C crossover rule: the core transmits on D+ and receives on D-. A handset
    receives on D+ and transmits on D-. The handset link spec must state this. Ports B and C are
-   plain USB: D+ to D+, D- to D-.
-6. Port A has series resistors and ESD protection on TX and RX. Ports B and C have ESD on D+ and
-   D- and no series resistors at the socket. Every port has a current-limited load switch on 5 V.
+   plain USB: D+ to D+, D- to D-. The POWER port's data pins follow port A's rule: the core
+   transmits on D+ (GP26) and receives on D- (GP27) (ADR 0009).
+6. Port A and the POWER port's data pins have series resistors and ESD protection on TX and RX.
+   Ports B and C have ESD on D+ and D- and no series resistors at the socket. Every accessory
+   port has a current-limited load switch on 5 V.
 7. All three ports are fitted. Each 5 V enable has a pull-down, so an idle port is off. One
    enclosure, with three port openings labelled A "HANDSET", B "USB" and C "USB" (ADR 0008),
    plus "POWER" and "USB/DATA" at the USB end (ADR 0009).
@@ -181,10 +188,12 @@ Carrier board rules that come with this pinout:
 ## Consequences
 
 - No pins are needed for any display, knob, keypad or buzzer. Later phases add handsets, not board revisions.
-- GP26 and GP27 are the only spare GPIO, freed by ADR 0009; both are ADC pins and not 5 V
-  tolerant. (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008.) Beyond them,
-  a new input means a revision of this ADR, sharing a fault pin (and accepting the power
-  cycling), or an I2C expander on the expansion header.
+- There are no spare GPIO. GP26 and GP27, freed by ADR 0009, carry the POWER port's hub link.
+  (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008.) A new input means a
+  revision of this ADR, sharing a fault pin (and accepting the power cycling), or an I2C
+  expander on the expansion header. Analog readings go the same way: the barrel input voltage
+  and the 5 V rail are read by two INA226s on I2C0 (ADR 0010), not by ADC pins. I2C0 carries
+  the PD trigger and both INA226s on the board, so header sensors must avoid their addresses.
 - Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
   ports instead of two. The USB bridge on ports B and C adds about $2.50–3 (ADR 0008).
 - A GoTo accessory brings its own motor power. It never draws motor current through a port, and may

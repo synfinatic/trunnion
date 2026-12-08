@@ -3,6 +3,7 @@
 - Status: proposed
 - Date: 2026-12-06
 - Requirements: N9, D8
+- Revised 2026-12-07 for ADR 0010: task to count and cut Extended part types.
 
 ## Context
 
@@ -35,5 +36,21 @@ Rejected:
   without a redesign.
 - JLCPCB charges a loading fee for each Extended part type (about 20 on this board). That counts
   against N9.
+- **Task before layout: count and cut the Extended part types** (owner, 2026-12-07). The fee is
+  per type per order (about $3, *estimate*), so in a 5-board run 25–30 types add about $15–18 a
+  board, more than any single part choice. The carrier design (written before ADRs 0009 and
+  0010) says about 25. From the full BOM:
+  1. Count the Extended types and record the total here and in the carrier design.
+  2. For each, look for a Basic or Promotional Extended part with no loading fee (check JLCPCB's
+     current terms) that meets the same guaranteed specs (one spin, no bench-validated
+     substitutes).
+  3. Reuse one part number in several places where the ratings allow, for example one
+     Schottky, one TVS or one ESD array across ports.
+  4. Report the loading-fee cost per board at 5 and 15 boards next to the parts cost, so builders
+     see the whole price.
+
+  Target: as few types as the guaranteed specs allow; the owner sets a number once the count
+  is in. If it turns up a Basic or fee-free precision reference, revisit ADR 0010's rail sense
+  (the bridge ADC instead of the second INA226).
 - Part choices no longer need to be hand-solderable, but every placed part must be stocked at
   LCSC. Recheck stock before each order.

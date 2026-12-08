@@ -15,8 +15,8 @@ status: hardened
   figure, and heating early from dew-point margin rather than after fogging
 - Positioning: a Celestron Smart DewHeater and Power Controller for non-Celestron scopes, aimed at
   the original Pegasus DewMaster's visual niche (DewMaster2 went the imaging route)
-- It is the kit's 12 V power hub: battery in; heater/fan ports and a 12 V feed to the core out; all
-  metered, so battery used and time left cover the whole kit
+- It is the kit's 12 V power hub: battery in; heater/fan ports and a feed to the core out (9 V PD
+  on USB-C since PRD v0.13); all metered, so battery used and time left cover the whole kit
 - 5 identical ports, each its own MOSFET with PWM, every one rated for a 2" EP strap; any port is a
   strap or a cooling fan (visual Dobs and SCTs use fans), assigned on the handset
 - One ambient temperature/humidity sensor; 2 temperature-probe ports (no strap with a built-in
@@ -42,8 +42,27 @@ status: hardened
 - Pegasus moved its dew line toward imagers; the visual-only niche may be small
 - With no handset, a "battery won't make dawn" warning reaches no one
 
+## Settled after hardening (2026-12-07, PRD v0.13)
+
+- Hub-to-core link: one stock USB-C cable into the core's POWER port. The hub is a PD source
+  offering 9 V; data is 3.3 V TTL serial on D+/D−, with port A's crossover rule (ADR 0009
+  decision 8). The hub speaks first; the core stays silent until it hears a valid hello. The
+  core fits the resistors, clamps and routing in Phase 1; the firmware comes with this hub
+- Rejected for the link: WiFi (the link would fail with WiFi, and the hub would need a radio);
+  port B or C (they push 5 V out, the wrong way for a hub that powers the core); USB/DATA with
+  the hub as USB host (takes the Mac's port, ADR 0009)
+- Metering: an INA228-class monitor with a shunt on the battery input, using its hardware
+  charge and energy counters. Voltage alone can't show a LiFePO4's state of charge (flat at
+  about 13.0–13.3 V for most of it). The INA260 (built-in shunt, ~$5–9) was the starting idea;
+  the INA228 is cheaper, and JLCPCB places it, so its 0.5 mm pitch doesn't matter (ADR 0007)
+- The core's feed is its own switched, metered output. Heaters are cut before the core: losing
+  the core loses the encoder counts and the alignment; a fogged EP can wait
+- A hard low-voltage floor (about 10.5–11 V, for lead-acid and AGM) is battery protection, not
+  rationing: above it the hub only warns; at it, the hub cuts the heaters, then the core.
+  LiFePO4 packs have their own battery management cutoff
+
 ## Parked (technical, for design)
 
-- Hub-to-core link (WiFi client vs accessory port), ground path for heater PWM current,
-  self-powered port class, running the last settings with the core absent, sensor placement
+- Ground path for heater PWM current inside the hub, self-powered port class, running the last
+  settings with the core absent, sensor placement
 - Build order against the eFinder: doesn't change the design
