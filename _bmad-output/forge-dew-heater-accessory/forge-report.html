@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge report: Trunnion dew heater accessory</title>
+<style>
+  :root { --ink:#2b2118; --paper:#f6efe2; --rule:#d8c9ad; --seal:#9c1f1f; --muted:#6b5a45; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9dfcc; color:var(--ink);
+    font:16px/1.55 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width:860px; margin:32px auto; background:var(--paper); padding:48px 56px;
+    border:1px solid var(--rule); box-shadow:0 2px 18px rgba(60,40,10,.15); position:relative; }
+  header { display:flex; gap:28px; align-items:center; border-bottom:2px solid var(--ink);
+    padding-bottom:20px; margin-bottom:28px; }
+  header h1 { font-size:28px; margin:0 0 6px; letter-spacing:.3px; }
+  header p { margin:0; color:var(--muted); }
+  .seal { flex:0 0 150px; transform:rotate(-8deg); }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:2px; color:var(--seal);
+    border-bottom:1px solid var(--rule); padding-bottom:4px; margin:30px 0 12px; }
+  ul { margin:0; padding-left:20px; }
+  li { margin:6px 0; }
+  .promise { font-size:20px; font-style:italic; border-left:4px solid var(--seal);
+    padding:8px 16px; margin:0 0 8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+  .p { border:1px solid var(--rule); padding:10px 12px; background:#fbf6ec; }
+  .p b { display:block; }
+  .p span { color:var(--muted); font-size:14px; }
+  .p i { display:block; font-size:14px; margin-top:4px; }
+  .tag { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+  footer { margin-top:32px; color:var(--muted); font-size:13px; border-top:1px solid var(--rule);
+    padding-top:12px; }
+  @media (max-width:640px){ main{padding:28px 22px;} header{flex-direction:column;} }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg class="seal" viewBox="0 0 200 200" role="img" aria-label="Wax seal: Hardened">
+    <defs>
+      <radialGradient id="wax" cx="40%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#c8423a"/><stop offset=".6" stop-color="#9c1f1f"/>
+        <stop offset="1" stop-color="#5e0f0f"/>
+      </radialGradient>
+      <path id="ring" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/>
+    </defs>
+    <path fill="url(#wax)" d="M100 8 C122 10 128 20 146 24 C166 30 172 46 182 62 C194 82 186 98 192 116
+      C196 138 180 150 170 166 C156 186 136 184 118 192 C98 198 84 188 64 184 C42 178 32 164 20 148
+      C8 130 14 112 8 94 C4 72 18 58 30 42 C44 22 62 22 78 14 C86 10 92 8 100 8 Z"/>
+    <circle cx="100" cy="100" r="74" fill="none" stroke="#e7a59a" stroke-opacity=".5" stroke-width="2"/>
+    <circle cx="100" cy="100" r="52" fill="none" stroke="#e7a59a" stroke-opacity=".5" stroke-width="1.5"/>
+    <text font-family="Georgia,serif" font-size="13" letter-spacing="3" fill="#f3c9bf">
+      <textPath href="#ring" startOffset="2%">TRUNNION · FORGED IDEA · DEC 2026 ·</textPath>
+    </text>
+    <text x="100" y="96" text-anchor="middle" font-family="Georgia,serif" font-size="22"
+      font-weight="bold" fill="#fbe3dc" letter-spacing="1">HARDENED</text>
+    <text x="100" y="118" text-anchor="middle" font-family="Georgia,serif" font-size="20"
+      fill="#fbe3dc">&#10052;</text>
+  </svg>
+  <div>
+    <span class="tag">BMad Forge · outcome: hardened</span>
+    <h1>Dew heater &amp; power hub accessory</h1>
+    <p>A smart dew heater with its own MCU and 12 V supply, run from Trunnion's universal
+      handset. Tested for whether it holds up and made better.</p>
+  </div>
+</header>
+
+<h2>The promise</h2>
+<p class="promise">Set it and forget it: clear optics until dawn, and a straight answer on
+  battery time.</p>
+<p>For a Trunnion user who won't pay $225 for a DewMaster2. Like a Celestron Smart DewHeater and
+  Power Controller for scopes without a Celestron bus, aimed at the original DewMaster's visual
+  niche.</p>
+
+<h2>Locked decisions</h2>
+<ul>
+  <li><b>Why:</b> on a frosty night, with no idea of energy used, the owner throttled down to save
+    battery and fell behind; a cold 2" eyepiece can't be recovered once fogged. So: a trustworthy
+    energy figure, and heating early from dew-point margin.</li>
+  <li><b>Power hub:</b> 12 V battery in; heater/fan ports and a 12 V feed to the core out; all
+    metered, so battery figures cover the whole kit.</li>
+  <li><b>5 identical ports</b>, each its own MOSFET with PWM, every one rated for a 2" strap;
+    any port is a strap or a cooling fan.</li>
+  <li><b>Sensors:</b> one ambient temperature/humidity sensor and 2 temperature-probe ports.</li>
+  <li><b>Modes:</b> automatic with low/med/high override; pre-heat at power-up.</li>
+  <li><b>Battery:</b> time left at the current draw is shown; the observer makes the call.</li>
+  <li><b>No display or controls on the box.</b> The handset is the universal control, using a
+    self-describing channel model (ASCOM Switch / ObservingConditions semantics).</li>
+  <li><b>Comes after the handset</b> (Phase 2+).</li>
+</ul>
+
+<h2>Rejected, and why</h2>
+<ul>
+  <li><b>Alpaca exposure</b>: Trunnion is for visual observers, and their apps don't drive dew
+    heaters.</li>
+  <li><b>Dew-only box</b>: metering only the heaters makes the battery figure a guess, which is
+    what caused save mode.</li>
+  <li><b>Automatic power rationing</b>: the observer decides, given time left.</li>
+  <li><b>Own display, LED or buzzer</b>: cost; the handset does it.</li>
+</ul>
+
+<h2>Weak points that survived</h2>
+<ul>
+  <li>Hammer bias: integrated partly because Trunnion exists.</li>
+  <li>Battery monitoring's value to visual users is only "might be useful".</li>
+  <li>Pegasus moved toward imagers; the visual-only niche may be small.</li>
+  <li>With no handset, a low-battery warning reaches no one.</li>
+</ul>
+
+<h2>Parked for design</h2>
+<ul>
+  <li>Hub-to-core link (WiFi vs accessory port), heater PWM ground path, self-powered port class,
+    running last settings with the core absent, sensor placement.</li>
+  <li>Build order against the eFinder (doesn't change the design).</li>
+</ul>
+
+<h2>Who pressure-tested it</h2>
+<div class="grid">
+  <div class="p"><b>🚢 Dana</b><span>The Pragmatist</span><i>"Nobody touches a good dew
+    controller. Set and forget needs alerts, not a screen."</i></div>
+  <div class="p"><b>📏 Level</b><span>Claim Checker</span><i>"The case for smart rests on one night.
+    Was the controller even the bottleneck?"</i></div>
+  <div class="p"><b>🃏 Wildcard</b><span>Option Generator</span><i>"Make it a power-and-dew hub, and
+    Trunnion becomes the screen for it."</i></div>
+  <div class="p"><b>😤 Grumbal</b><span>The Adversary</span><i>"Before handsets ship, your one screen
+    is the phone you said ruins dark adaptation."</i></div>
+  <div class="p"><b>🎯 Yui</b><span>The Craftsman</span><i>"Start from the promise and cut everything
+    that doesn't serve it."</i></div>
+  <div class="p"><b>🧤 Marge</b><span>Star-party regular (guest)</span><i>"I don't change settings. I
+    want to be told when something's wrong."</i></div>
+  <div class="p"><b>🔥 Otto</b><span>Thermal engineer (guest)</span><i>"A controller can share out
+    heat, but it can't create it."</i></div>
+  <div class="p"><b>🔋 Reza</b><span>Off-grid solar installer (guest)</span><i>"Either everything is
+    metered, or the gauge is a guess."</i></div>
+  <div class="p"><b>🔭 Hank</b><span>16" Dob observer (guest)</span><i>"Give me channels that can
+    really push heat into a big eyepiece."</i></div>
+</div>
+
+<footer>Record: forge-dew-heater-accessory.md · Trunnion · Dec 6, 2026</footer>
+</main>
+</body>
+</html>
