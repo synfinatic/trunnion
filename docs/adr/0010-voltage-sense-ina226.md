@@ -48,21 +48,25 @@ Options considered:
    26 V absolute maximum, below the SMBJ18A's ~29 V peak clamp, so it needs protection parts that
    add their own error and can't be proven before the one spin.
 4. **Two INA226s, voltage only: one on the barrel, one on the 5 V rail** (the decision below).
-   Bus input rated 0–36 V, bus gain error 0.1% maximum (0.02% typical) and 50 ppm/°C drift
-   (TI SBOS547), trimmed at the factory: no calibration, and it covers the surge clamp with no
-   extra parts.
+   Bus input 0–36 V in operation and −0.3 to 40 V absolute maximum; bus gain error 0.1% maximum
+   (0.02% typical), 50 ppm/°C drift, bus offset ±7.5 mV maximum (TI SBOS547C, August 2026,
+   sections 5.1 and 5.5). Trimmed at the factory: no calibration, and it covers the surge clamp
+   with no extra parts. The automotive INA226-Q1 adds nothing here at about nine times the price.
 5. **An unpopulated footprint.** Builders on 12 V would hand-fit a small part, and most would
    not.
 
 ## Decision
 
 Fit two INA226s on every board (JLCPCB places them, ADR 0007), each a voltmeter on I2C0 with no
-shunt resistor.
+shunt resistor. The part is the commercial **INA226AIDGSR** (VSSOP-10, LCSC C49851, JLCPCB
+Extended; 37,067 in stock, $0.66 at 1 and $0.375 at 2,500 on 2026-12-07, owner), not the
+INA226AQDGSRQ1 (C2653835, $5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but its
+specs are not TI's and it would need its own datasheet check; not chosen.
 
 1. **Barrel sense.** One INA226's VBUS pin reads `VIN_BARREL`, after the reverse-polarity FET and
    the TVS, ahead of the priority switch (ADR 0009 decision 2). Its shunt inputs are tied
-   together to the same node. The SMBJ18A's ~29 V peak clamp is inside its 36 V bus range; check
-   the absolute maximum table of the current datasheet revision at layout.
+   together to the same node. The SMBJ18A's ~29 V peak clamp is inside the 36 V operating range
+   and well inside the 40 V absolute maximum on VBUS, IN+ and IN− (SBOS547C, section 5.1).
 2. **Rail sense.** The other INA226's VBUS pin reads the shared 5 V rail (ADR 0003) at the node
    that feeds the port load switches, so it sees what every source delivers: the buck, the 5 V
    fallback and USB/DATA. Shunt inputs tied together to that node.
@@ -74,8 +78,8 @@ shunt resistor.
 5. **Battery warning (F20).** Read the barrel every few seconds, never per `Q` (N4). Show it in the
    web page (F7) and on the console (F10). Warn below a threshold the observer sets for their
    battery (default 11.8 V for 12 V lead-acid or AGM, *estimate*; LiFePO4 users can lower it or
-   turn it off, since their packs cut off on their own). At 11.8 V the INA226's error is about
-   ±0.02 V. The core warns; it never turns anything off.
+   turn it off, since their packs cut off on their own). At 11.8 V the INA226's worst-case error
+   is about ±0.02 V (0.1% gain plus 7.5 mV offset). The core warns; it never turns anything off.
 6. **Barrel detection (F19).** A barrel reading above about 6 V means the barrel is connected. The
    firmware uses that in ADR 0009's source-capacity table instead of assuming it.
 7. **Rail warning (F19).** Read the rail every second or so, never per `Q`. Below about 4.8 V
@@ -93,13 +97,14 @@ shunt resistor.
   a D14 hub. With a hub, the hub's metering is the better figure; the core's reading backs it up.
 - The barrel INA226 reads `VIN_BARREL` ahead of the priority switch, so it sees the battery
   whichever source runs the core. With a 9 V PD bank on POWER, the bank runs the core and a
-  battery on the barrel is only watched, drawing tens of µA into the VBUS pin for the reading.
+  battery on the barrel is only watched, drawing about 14 µA into the VBUS pin (830 kΩ input
+  impedance, SBOS547C) for the reading.
 - F19 knows whether the barrel is present, and it warns on a measured rail sag, not only on its
   estimate. A weak bank without PD, or a laptop on USB/DATA running an eFinder, now shows up as a
   reading.
 - No calibration step for builders or users, and no surge-protection parts for the sense inputs.
-- The owner found the INA226 cheaper than the INA219, inside the N9 margin. Check JLCPCB price
-  and stock before layout (ADR 0007).
+- Two INA226AIDGSRs cost about $0.75 a board at 2,500 (owner's JLCPCB check, 2026-12-07),
+  inside the N9 margin. Check stock again before ordering (ADR 0007).
 - I2C0 carries three parts on the board (PD trigger, two INA226s) plus whatever sits on the
   header. A short on the header cable can hang the bus and stop every reading; the firmware must
   time out and recover I2C transfers, not block on them.
@@ -109,7 +114,6 @@ shunt resistor.
   threshold allows for the load switch, not for a long or thin cable.
 - The INA226's ALERT pin is not wired: there is no spare GPIO (ADR 0002). The firmware polls.
 - Bench checks (confirmation, not design decisions): barrel reading from 7 V to 16 V against a
-  meter; rail reading from a 9 V PD bank and from a 5 V bank under 2 A of accessory load; the
-  surge path with a 16 V input and a transient at the TVS; no I2C address clash with the PD
-  trigger and the header sensors planned so far.
+  meter; rail reading from a 9 V PD bank and from a 5 V bank under 2 A of accessory load; no I2C
+  address clash with the PD trigger and the header sensors planned so far.
 - Revisit if D14 lands and makes the core's barrel reading redundant.
