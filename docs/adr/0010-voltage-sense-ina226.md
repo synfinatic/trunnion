@@ -60,9 +60,9 @@ Options considered:
 Fit two INA226s on every board (JLCPCB places them, ADR 0007), each a voltmeter on I2C0 with no
 shunt resistor. The part is the commercial **INA226AIDGSR** (VSSOP-10, LCSC C49851, JLCPCB
 Extended; 37,067 in stock on 2026-12-07, owner: $0.66 at 1, $0.55 at 10, $0.47 at 30, $0.41 at
-100, $0.375 at 1,000), not the
-INA226AQDGSRQ1 (C2653835, $5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but its
-specs are not TI's and it would need its own datasheet check; not chosen.
+100, $0.375 at 1,000; JLCPCB's listing also gives ±40 V), not the INA226AQDGSRQ1 (C2653835,
+$5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but its specs are not TI's and it
+would need its own datasheet check; not chosen.
 
 1. **Barrel sense.** One INA226's VBUS pin reads `VIN_BARREL`, after the reverse-polarity FET and
    the TVS, ahead of the priority switch (ADR 0009 decision 2). Its shunt inputs are tied
