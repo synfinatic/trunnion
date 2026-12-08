@@ -119,13 +119,15 @@ would need its own datasheet check; not chosen.
   meter; rail reading from a 9 V PD bank and from a 5 V bank under 2 A of accessory load; no I2C
   address clash with the PD trigger and the header sensors planned so far.
 - Revisit if D14 lands and makes the core's barrel reading redundant.
-- **Open: the rail INA226 may not be needed** (owner, 2026-12-07). The bridge RP2040 (ADR 0008)
-  has ADC pins (GPIO26–29) that no ADR assigns yet. A divider from the 5 V rail into one of them
-  could carry the rail warning, with the reading sent to the RP2350 as a bridge status frame on
-  the link, saving one INA226 (about $0.55 a board in small runs) on every board built. A rail
-  warning needs far less accuracy than the barrel's lead-acid threshold: 4.8 V against 4.63 V
-  leaves about 3.5%. Unlike the Pico 2 W, the bridge's ADC reference is ours to design, so it can
-  come from a precision shunt reference instead of a switching regulator. Before layout, confirm
-  from the RP2040 datasheet, not a bench, that the worst-case error (reference, divider
-  tolerance, ADC offset, gain, INL and the known DNL erratum) stays well inside 3.5%. If it does,
-  drop the rail INA226 and move decision 2 to the bridge. The barrel INA226 stays either way.
+- **Considered and closed: the bridge RP2040's ADC for the rail** (owner, 2026-12-07). The
+  bridge's unassigned ADC pins (GPIO26–29) could read the rail through a divider and send it to
+  the RP2350 as a status frame, saving the second INA226. Kept the INA226:
+  - The ADC needs a precision reference to fit the 3.5% margin (4.8 V against 4.63 V). The
+    bridge's 3.3 V regulator alone, at 1–2%, plus the divider and ADC errors, leaves no proven
+    margin for one spin.
+  - The candidate references (TL431, LM4040) are JLCPCB Extended parts (owner), so they add a
+    loading-fee part type. The second INA226 adds none: it shares the barrel part's number.
+  - At 5 boards the two routes cost about the same; at 15 or more the ADC route saves 20–30
+    cents a board, not worth a datasheet error budget, bridge C code, a new link frame and a
+    reading that depends on the bridge.
+  Reopen if ADR 0007's Extended-part count adds a Basic or fee-free precision reference.
