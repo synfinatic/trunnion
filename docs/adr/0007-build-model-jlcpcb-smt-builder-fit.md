@@ -50,7 +50,7 @@ Rejected:
      see the whole price.
 
   Target: as few types as the guaranteed specs allow; the owner sets a number once the count
-  is in. ADR 0010's rail-sense choice (second INA226 or the bridge ADC with a reference) is
-  settled by the same count.
+  is in. If it turns up a Basic or fee-free precision reference, revisit ADR 0010's rail sense
+  (the bridge ADC instead of the second INA226).
 - Part choices no longer need to be hand-solderable, but every placed part must be stocked at
   LCSC. Recheck stock before each order.
