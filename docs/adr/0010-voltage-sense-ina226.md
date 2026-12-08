@@ -119,3 +119,13 @@ would need its own datasheet check; not chosen.
   meter; rail reading from a 9 V PD bank and from a 5 V bank under 2 A of accessory load; no I2C
   address clash with the PD trigger and the header sensors planned so far.
 - Revisit if D14 lands and makes the core's barrel reading redundant.
+- **Open: the rail INA226 may not be needed** (owner, 2026-12-07). The bridge RP2040 (ADR 0008)
+  has ADC pins (GPIO26–29) that no ADR assigns yet. A divider from the 5 V rail into one of them
+  could carry the rail warning, with the reading sent to the RP2350 as a bridge status frame on
+  the link, saving one INA226 (about $0.55 a board in small runs) on every board built. A rail
+  warning needs far less accuracy than the barrel's lead-acid threshold: 4.8 V against 4.63 V
+  leaves about 3.5%. Unlike the Pico 2 W, the bridge's ADC reference is ours to design, so it can
+  come from a precision shunt reference instead of a switching regulator. Before layout, confirm
+  from the RP2040 datasheet, not a bench, that the worst-case error (reference, divider
+  tolerance, ADC offset, gain, INL and the known DNL erratum) stays well inside 3.5%. If it does,
+  drop the rail INA226 and move decision 2 to the bridge. The barrel INA226 stays either way.
