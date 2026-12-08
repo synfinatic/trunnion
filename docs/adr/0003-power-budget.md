@@ -3,6 +3,9 @@
 - Status: proposed
 - Date: 2026-12-06
 - Requirements: D12, F12, F15, F19, N6, N7, N10, D11
+- Superseded in part by ADR 0009 (2026-12-07): a separate USB-C power port asks for 9 V over USB
+  PD, and the source capacity comes from the PD trigger over I2C, not from CC readings. The
+  hold-up, the 3 A buck and the port warnings below still stand.
 
 ## Context
 
