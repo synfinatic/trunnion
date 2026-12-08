@@ -1,6 +1,15 @@
 # Trunnion — Product Requirements Document
 
-Dec 7, 2026 · @Aaron · Status: Draft v0.10
+Dec 7, 2026 · @Aaron · Status: Draft v0.11
+
+**Changes in v0.11.** Power moves to its own USB-C port (owner, ADR 0009). The one USB-C port was
+both the power input and the Pico's data port, so a power bank there left no way to plug in a
+laptop. SkySafari 7 runs on Apple Silicon Macs at no extra cost, so a Mac on a USB cable at the
+eyepiece is now an expected setup (U8). The new "POWER" port has a PD trigger that asks for 9 V
+and feeds the 3 A buck, so a PD bank gives a regulated rail like a 12 V battery; banks without PD
+fall back to 5 V. The old port becomes "USB/DATA" (F10, F17) and still powers the board alone.
+The trigger reports the source over I2C, replacing the CC readings, which frees GP26/GP27.
+Updates U8, F10, F15, F19, N7, D12, the hardware table, risks and acceptance tests.
 
 **Changes in v0.10.** The D1 spike now tests TinyGo where it is least proven, ranked by risk
 (ADR 0001): access-point mode with DHCP, phone reconnects and a 6 h soak, and `Q` latency with 4
@@ -127,6 +136,7 @@ moderate-to-high light pollution, often near the zenith.
 | U7 | Align from SkySafari without any handset: each tap on Align over LX200 or Alpaca adds a point to Trunnion's alignment model | 1.5 |
 | U4 | Correct pointing with a plate-solving camera (eFinder or PiFinder-class) so near-zenith and faint targets land in a high-power field | 3 |
 | U5 | Change settings and pick the telescope profile from a phone browser, with no laptop or USB cable at the field. Firmware updates go over USB | 1 |
+| U8 | Run SkySafari 7 on a Mac at the scope over a USB cable (wired BBox, F10) while a power bank on the POWER port runs the box and its accessories, so the Mac's battery is spared | 1 |
 
 Near-zenith use matters: alt-az DSC alignment is weakest there, and it is where this user observes
 most. That makes U4 more valuable than it would be for a typical user.
@@ -164,16 +174,16 @@ for, built later.
 | F7 | Web page (phone browser) for status, live counts, encoder settings, WiFi settings and telescope profile selection. No firmware update over WiFi: firmware is flashed over USB (F17) | P1 |
 | F8 | Settings persist in flash across power cycles and across USB firmware updates (F17). Settings live at a fixed address at the end of flash, outside any firmware image, never directly after the image; a schema version drives migrations between firmware versions | P0 |
 | F9 | Status LED shows power, WiFi up, and client connected; dimmable or off for dark sites | P0 |
-| F10 | USB CDC serial exposes the same BBox protocol and a debug console | P0 |
+| F10 | USB CDC serial on the "USB/DATA" port exposes the same BBox protocol and a debug console. It works while a separate source powers the box on the POWER port or the barrel (ADR 0009) | P0 |
 | F11 | ASCOM Alpaca Telescope device (HTTP/JSON + UDP discovery): report RA/Dec and Alt/Az, take `SlewToCoordinatesAsync` as the push-to target (completes instantly, never slews), `SyncToCoordinates` as "add alignment point" (A2). Time and site come from the time and site service (F13). An LX200 subset serves the eFinder and SkySafari: position, sync (`:CM#`) as "add alignment point", and the site and time set commands. Which protocol leads in Phase 1.5 is D10 | P2 — Phase 1.5, needed by Phase 2 |
 | F12 | Three USB-C accessory ports, all fitted (ADR 0008). **Port A** ("HANDSET") carries 3.3 V TTL serial: 5 V, GND, and UART TX and RX on the data pins, over any USB 2.0 C-to-C cable; a docked handset uses the same signals on pogo pins (ADR 0002). **Ports B and C** ("USB") are USB 2.0 full-speed host ports, served by an RP2040 bridge through a hub; they take USB serial devices (CDC-ACM, FTDI, CP210x, CH34x, PL2303) such as an eFinder, a USB GoTo controller or a later GoTo unit of ours, with a stock cable. Each port has a switched, current-limited 5 V output sized for about 1 A, a CC line to detect an attached device, and its own fault flag. The board has no RS-232 port; an RS-232 device would use a stock USB-to-RS-232 adapter on port B or C (D13) | P0 hardware, P2 firmware |
 | F13 | Time and site service: UTC time, latitude, longitude and elevation, set by whichever source is connected. Sources: SkySafari's "Set Time and Location" on connect (LX200 set commands), a handset's GPS, an eFinder, or the web UI. The core has no GPS and no battery-backed clock, so it starts each session without time and says so. The last site is saved in flash | Firmware Phase 1.5; GPS hardware on handsets |
 | F14 | Atmospheric refraction correction from a standard formula (Bennett/Saemundsson class), scaled by pressure estimated from the site elevation and a default temperature editable in the web UI; no weather sensor | P0 for 1.5 |
-| F15 | Power bank keep-alive: a GPIO-switched load draws short current pulses on the USB supply so a power bank does not turn off under Trunnion's low draw. Pulse current, length and interval are settings; the pulses count toward the N6 average | P0 (hardware and firmware) |
+| F15 | Power bank keep-alive: a GPIO-switched load on the 5 V rail draws short current pulses so a power bank on the POWER port does not turn off under Trunnion's low draw. Pulses run only while the POWER port is attached. Pulse current, length and interval are settings; the pulses count toward the N6 average (ADR 0009) | P0 (hardware and firmware) |
 | F16 | Up to 4 named telescope profiles, each holding its axis config (F2) and reserved space for Phase 1.5 structural alignment terms (A4). The active profile is chosen in the web UI (F7) or over the USB console (F10) and persists across power cycles. Changing the active profile, or saving any other setting, drops every connected client; counts are kept so SkySafari's alignment survives the reconnect | P0 |
 | F18 | A recessed WiFi reset button on the box restores the WiFi settings to their defaults when held, so an observer locked out of the access point can recover with no laptop. There is no power switch: the observer unplugs the power | P0 (owner: F7 lets the user change WiFi settings, so recovery is required; hold time set in E02) |
 | F17 | Firmware is updated over USB only. The firmware reboots into the RP2350 bootloader on a USB command, so a laptop can flash it without opening the enclosure; BOOTSEL stays reachable for recovery. No over-the-air (WiFi) update | P0 |
-| F19 | Accessory power: the firmware enables accessory ports one at a time, never together. It adds a fixed budget for each attached device (core 0.5 A, handset 0.3 A, eFinder 1.0 A, GoTo logic 0.2 A; estimates until measured) and warns in the web page (F7) and on the USB console (F10) when the sum exceeds what the source advertises on CC. Default USB power counts as unknown and warns only when an eFinder is attached; barrel power counts as 3 A. It never turns a port off for budget reasons (ADR 0003) | P2 (with the F12 firmware) |
+| F19 | Accessory power: the firmware enables accessory ports one at a time, never together. It adds a fixed budget for each attached device (core 0.5 A, handset 0.3 A, eFinder 1.0 A, GoTo logic 0.2 A; estimates until measured) and warns in the web page (F7) and on the USB console (F10) when the sum exceeds what the source offers, as the POWER port's PD trigger reports it over I2C. A 9 V PD contract counts as up to 3 A (the buck's rating); default USB power and a laptop on USB/DATA count as unknown and warn only when an eFinder is attached; barrel power counts as 3 A. It never turns a port off for budget reasons (ADR 0003, ADR 0009) | P2 (with the F12 firmware) |
 
 F3's wire format and the wake-up burst come from published BBox/Tangent descriptions and SkySafari
 support posts, listed in Sources. Whether port 4030 works for Basic Encoder mode is unverified: one
@@ -241,7 +251,7 @@ bands.
 | N4 | Query latency | `Q` response < 5 ms at the device. Round trip on the AP link: < 50 ms required, < 25 ms target | Timestamp on device; TCP ping script from a laptop on the AP |
 | N5 | Boot to ready | Power on to AP, DHCP and TCP port all available: < 15 s required, < 5 s target | Device timestamp log; host script polling DHCP and the port |
 | N6 | Power | Average draw of the core ≤ 200 mA at 5 V, including two encoders and the power bank keep-alive. Accessory power (handsets, an eFinder at about 1 A) is counted separately and is not part of N6. Runtime on a 3,000 mAh USB bank: ≥ 9 h required (≈ 200 mA), ≥ 12 h target (≈ 150 mA) (*estimate: 3.7 V cells, 85 % conversion*) | USB power meter |
-| N7 | Supply range | Run from USB 5 V or a 7–16 V scope battery via an on-board buck rated for 3 A at 5 V. From 12 V, every accessory port holds ≥ 4.75 V with 2 A total accessory load (ADR 0003) | Bench supply sweep; electronic load on the ports |
+| N7 | Supply range | Run from a USB PD source at 9 V or a 7–16 V scope battery via an on-board buck rated for 3 A at 5 V, or from USB 5 V (a bank without PD on POWER, or a laptop on USB/DATA). From 12 V or 9 V PD, every accessory port holds ≥ 4.75 V with 2 A total accessory load (ADR 0003, ADR 0009) | Bench supply sweep; several PD and non-PD banks; electronic load on the ports |
 | N8 | Temperature | Function from −10 °C to +40 °C with dew present | Freezer and field test |
 | N9 | Phase 1 BOM | < $30 for board, connectors, PCB share and enclosure (*estimate*); Pico 2 W lists at $7 | BOM spreadsheet |
 | N10 | Reliability | Survive WiFi client drop and reconnect with no count loss or reboot; hold a SkySafari session ≥ 6 h | Toggle phone WiFi 50 times; field session log |
@@ -255,7 +265,8 @@ Trunnion from Phase 1.5.
 ## Hardware architecture
 
 Phase 1 is a Pico 2 W on a small carrier PCB with encoder connectors, input protection, a power
-stage, three USB-C accessory ports (one TTL serial, two USB host through an RP2040 bridge), a WiFi
+stage with its own USB-C power port, a USB-C data port, three USB-C accessory ports (one TTL
+serial, two USB host through an RP2040 bridge), a WiFi
 reset button and an I2C expansion header. Pin assignments are in ADR 0002. The Pico 2 W is
 socketed or castellated, not redesigned around a bare RP2350, so the RF section stays
 pre-certified.
@@ -267,12 +278,12 @@ pre-certified.
 | Input protection | Series resistor (≈ 1 kΩ) + small RC per line, Schmitt input enabled | ESD and cable noise on 1–2 m runs; RC corner well above max edge rate |
 | 5 V on GPIO | Rely on RP2350's 5 V tolerance only with IOVDD powered; series resistors cover power-sequencing faults | Raspberry Pi rates RP2350 GPIO 5 V-tolerant as of the A4 stepping, only while the chip is powered |
 | Encoder connectors | Match the existing StarMaster harness: 8P8C modular jack, pinout TBD. A 6P4C phone-style plug fits an 8P8C jack, so label the jacks (ADR 0002) | No re-cabling the scope; measure before layout |
-| Power | USB-C 5 V in (also USB data for flashing and the console), plus 7–16 V barrel via a 3 A synchronous buck, diode-ORed with USB 5 V; reverse-polarity protection. The core (Pico VSYS, encoder 5 V) is fed through an ideal diode with a hold-up capacitor (encoders need ≥ 4.5 V); Pico VSYS accepts 1.8–5.5 V. The USB-C input's CC lines are read to learn the power bank's advertised current. No USB PD (ADR 0003) | Power bank or scope battery; a 12 V battery covers the core plus all accessories; an accessory's dip cannot reset the core |
+| Power | "POWER" USB-C port with a PD sink trigger (HUSB238 class) that asks for 9 V and reports the source over I2C0. 9 V PD and the 7–16 V barrel (reverse-polarity protected) are ORed by ideal diodes into a 3 A synchronous buck. Without PD, POWER's 5 V reaches the rail through an over-voltage-cut-off switch. "USB/DATA" USB-C (flashing, console, wired BBox) feeds the rail through an ideal diode too. The core (Pico VSYS, encoder 5 V) is fed through an ideal diode with a hold-up capacitor (encoders need ≥ 4.5 V); Pico VSYS accepts 1.8–5.5 V (ADR 0003, ADR 0009) | A PD bank or a 12 V battery covers the core plus all accessories; wired BBox works on battery power; an accessory's dip cannot reset the core |
 | Accessory ports | 3× USB-C, all fitted (F12): port A TTL serial with series resistors; ports B and C USB 2.0 host through an RP2040 (TinyUSB) and a CH334P hub (ADR 0008). Each with a load switch (≈ 1 A, fault flag), CC detect and ESD protection | Handsets, an eFinder and a GoTo controller without a new board; stock cables for the USB devices people own |
 | GPS | None on the core; handsets carry one (F13) | The core box sits low on the rocker with a poor sky view, and only handset users need it |
 | Controls | Recessed WiFi reset button (F18); no power switch | Recovery without a laptop |
-| Expansion header | I2C header (3.3 V, GND, SDA, SCL), unpopulated | A temperature/pressure/humidity sensor can be added later (e.g. dew warning) at near-zero board cost |
-| Power bank keep-alive | Resistor load on the 5 V input, switched by a MOSFET from one GPIO (F15) | No standard USB signal keeps a bank awake; most turn off below roughly 50–100 mA (*inference — varies by bank*) |
+| Expansion header | I2C header (3.3 V, GND, SDA, SCL), unpopulated; shares I2C0 with the PD trigger, so its pull-ups are on the board | A temperature/pressure/humidity sensor can be added later (e.g. dew warning) at near-zero board cost |
+| Power bank keep-alive | Resistor load on the 5 V rail, switched by a MOSFET from one GPIO (F15); same draw from a 9 V or 5 V bank | No standard USB signal keeps a bank awake; most turn off below roughly 50–100 mA (*inference — varies by bank*) |
 | Indicator | One red LED with PWM dimming, plus off | Dark adaptation |
 | Enclosure | 3D-printed ABS, mounts to the rocker box | Owner prints ABS reliably |
 
@@ -340,7 +351,7 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 | D9 | Phase for station mode (F6) | Phase 1.5; Phase 2 | AP mode only in Phase 1 (decided). Station mode first needs a way to find the device's IP with no display and no Bluetooth app (owner rule). Candidates: Alpaca UDP discovery (Phase 1.5, F11), mDNS name, USB console, router reservation. Alpaca discovery suggests pairing station mode with Phase 1.5 (*inference*). Pick when Phase 1 ships | Phase 1 ship |
 | D10 | Phase 1.5 protocol | Alpaca first; LX200 first; both | **LX200 first, then Alpaca (owner).** LX200 serves the eFinder, handset-less SkySafari alignment and time and site, and lets Trunnion feed ScopeDog (D11). Alpaca follows for discovery and a richer API | Decided |
 | D11 | GoTo | Never; accessory with own MCU and motor power; motors on the core | **Deferred (owner).** If taken up, GoTo is an accessory on port B or C (USB, v0.8) with its own MCU, drivers and motor power; the core sends targets and rates. Standing in for the DSC behind a ServoCAT-class controller (v0.5) was dropped in v0.6: those controllers are no longer sold, and it would need RS-232 (D13). Motors on the core are rejected: power and noise next to the encoder inputs and antenna. Separately, Trunnion can act as the encoder source for ScopeDog (LX200, like a Nexus), which rides on the Phase 1.5 LX200 server | When an owner or user asks for it |
-| D12 | Power budget | All ports share the rail and the user debugs brownouts; a lower-current handset port; USB PD at 9 V plus a firmware power manager; shared rail plus core hold-up, a 3 A buck and warnings | **Decided: ADR 0003.** Shared 5 V rail with 1 A per port; the core rides through dips on a diode and hold-up capacitor; the 7–16 V buck is sized for 3 A; the firmware staggers port enables and warns (F19). No USB PD unless measured draw or users' brownouts demand it | Decided; bench-check the eFinder's draw before layout |
+| D12 | Power budget | All ports share the rail and the user debugs brownouts; a lower-current handset port; USB PD at 9 V plus a firmware power manager; shared rail plus core hold-up, a 3 A buck and warnings; (v0.11) a separate power port at 5 V, or with a fixed 9 V PD request | **Decided: ADR 0003, amended by ADR 0009 (owner, v0.11).** Shared 5 V rail with 1 A per port; the core rides through dips on a diode and hold-up capacitor; the 7–16 V buck is sized for 3 A; the firmware staggers port enables and warns (F19). Power comes in on its own USB-C port with a fixed 9 V PD request into the buck, with no firmware power manager, so wired BBox (F10) and a power bank work together and a PD bank gives a regulated rail | Decided; bench-check the eFinder's draw and several banks before layout |
 | D13 | RS-232 devices (ServoCAT, Argo Navis, Sky Commander) | 6P4C RS-232 footprint on port C (v0.5); a dongle on a USB-C port; not supported | **Decided v0.6: not supported on the board (owner).** Since v0.8 a stock USB-to-RS-232 adapter (FTDI or PL2303) on port B or C covers them, with a 6P4C cable wired to the Argo Navis pinout; the MAX3232 dongle below would now fit port A only. v0.5's port C footprint is removed: the controllers it served are no longer sold, newer ones are USB first, and visual push-to needs no serial port. If an RS-232 device ever matters, build a dongle that plugs into a USB-C port: a USB-C plug with a 5.1 kΩ Rd on CC so the port detects it, a MAX3232 (SOIC-16, hand-solderable) run at 3.3 V from a small regulator on the port's 5 V so no 5 V reaches the core's RX pin, and a 6P4C jack with the Argo Navis pinout. Copying the Argo Navis jack lets a ServoCAT owner's Argo Navis cable fit; no single jack matches all three devices (`docs/reference/serial-pinouts.md`). Dongles are easy to lose or break, so this is for a corner case only | Only if a user with an RS-232-only controller asks |
 | D14 | Dew heater and power hub | None; standalone dew controller; dew-only accessory; power and dew hub accessory | **Deferred (owner).** If taken up: a power and dew hub for Trunnion users who won't pay $225 for a DewMaster2. Promise: set it and forget it, clear optics until dawn and an honest battery figure. 12 V battery in; 5 identical PWM ports, each rated for a 2" eyepiece strap or a fan; an ambient temperature and humidity sensor; 2 temperature-probe ports; pre-heat at power-up; automatic mode with low/med/high override; 12 V feed to the core (N7). It meters the whole kit and shows time left at the current draw; the observer decides (no automatic rationing). No display or controls on the box: the handset is the universal control, so the handset protocol needs self-describing accessory channels (ASCOM Switch and ObservingConditions semantics). Comes after the handset. Rejected: Alpaca exposure, a dew-only box, an own display. Link to the core (WiFi, or a USB serial device on port B or C since v0.8) and ground path still open. Record: `_bmad-output/forge-dew-heater-accessory/forge-dew-heater-accessory.md` | When designing the core-to-handset protocol (Phase 2) |
 
@@ -366,7 +377,9 @@ ship without solving it.
 | TinyGo does not use the RP2350 FPU, so Phase 2's catalog filter runs slowly | Medium | Medium | Record `float64` and `float32` filter times in the D1 spike; plan Phase 2 around them (precompute, spatial index), or a C build |
 | CPU or RAM too small for the core plus several clients (handset, eFinder, apps) | Low | High | D1 spike benchmark: double-precision alt/az transforms per second, a filter pass over ~13,000 objects, free RAM with WiFi and 4 clients, second-core use. Bad numbers trigger the plain-C fallback |
 | SkySafari applies its own local offset near the align target on top of Trunnion's sync, correcting twice | Medium | Medium | Bench check before Phase 1.5 alignment work |
-| A power bank cannot feed an eFinder (≈ 1 A) on top of the core | Medium | Medium | Read the bank's advertised current on the USB-C CC lines and warn (F19); hold-up keeps the core running through dips; recommend a 12 V battery via the 3 A buck (ADR 0003) |
+| A power bank cannot feed an eFinder (≈ 1 A) on top of the core | Low with PD, Medium without | Medium | A 9 V PD bank feeds the 3 A buck (ADR 0009); the PD trigger reports what the bank offers and the firmware warns (F19); hold-up keeps the core running through dips; recommend a PD bank or a 12 V battery |
+| A bank refuses 9 V, or renegotiates and glitches the rail | Medium | Medium | 5 V fallback through an over-voltage-cut-off switch; hold-up on the core; test several common banks before layout (ADR 0009) |
+| Users mix up the POWER and USB/DATA ports | Medium | Low | Either works as power, and neither mix-up does damage; clear enclosure labels and manual (ADR 0009) |
 | Eyepiece display too bright for dark-adapted eyes | Medium | Medium | D5 prototypes before committing |
 
 **Out of scope for Phase 1:** on-device alignment, object catalogs, handsets and their displays and
@@ -383,6 +396,11 @@ until people ask for it).
 - [ ] Boot to ready and query latency meet their required values (N5, N4)
 - [ ] Power draw and runtime meet N6
 - [ ] From a 12 V supply, every accessory port holds ≥ 4.75 V with 2 A total accessory load (N7)
+- [ ] From a 9 V PD bank on POWER, the PD contract is 9 V and every accessory port holds ≥ 4.75 V
+      with 2 A total accessory load (N7)
+- [ ] A bank without PD on POWER runs the core on the 5 V fallback (N7)
+- [ ] Wired BBox works over USB/DATA from a Mac running SkySafari 7 while a bank on POWER runs the
+      box (U8, F10)
 - [ ] A 3,000 mAh power bank stays on for the full N6 runtime with the keep-alive running (F15)
 - [ ] BBox and the debug console work over USB CDC (F10)
 - [ ] Settings survive 20 power cycles and a USB flash of a larger firmware image (F8)

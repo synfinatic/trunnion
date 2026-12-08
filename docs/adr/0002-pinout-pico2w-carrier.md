@@ -21,6 +21,9 @@
   an RP2040 bridge. GP5–GP7 move from port C to the bridge (SWD and RUN), GP8/GP9 become the
   bridge link. Port B's 5 V enable moves from GP11 to GP10 so that GP11 can be UART1 RTS for the
   link (hardware flow control into the RP2350). Rules 5, 6, 7 and 8 change.
+- Revised 2026-12-07 for ADR 0009 and PRD v0.11: power moves to a separate USB-C "POWER" port
+  with a PD trigger on I2C0. The Pico's USB goes to its own "USB/DATA" port. GP26/GP27 no
+  longer read CC and become spare. Rules 2, 4 and 7 change.
 
 ## Context
 
@@ -50,7 +53,8 @@ OQ-6. Its owner decisions that shape the pins:
   would mean
   cutting power to healthy accessories. That uses every spare pin; the owner prefers that to idle pins.
 - The core has a WiFi reset button and no power switch.
-- The power input's CC lines are read, so the core can warn when a power bank cannot feed an eFinder.
+- The core learns what the power source offers, so it can warn when a power bank cannot feed an
+  eFinder. Since ADR 0009 a PD trigger on I2C0 reports it; before, GP26/GP27 read CC.
 - **No GPS on the core.** The GPS moves to the handset, so its cost lands only on observers who use
   a feature
   that needs it. The core keeps time and site as a service that any connected source can set:
@@ -120,7 +124,7 @@ interface. The core has no GPS.
 | GP8 / GP9 | 11 / 12 | Bridge link TX / RX | UART1, to the RP2040's UART (ADR 0008) |
 | GP10 | 14 | Port B 5 V enable | as port A, with its own pull-down of 8.2 kΩ or less (moved from GP11, ADR 0008) |
 | GP11 | 15 | Bridge link RTS | UART1 RTS to the RP2040's CTS: the RP2350's UART pauses the bridge in hardware when its receive FIFO fills (ADR 0008) |
-| GP12 / GP13 | 16 / 17 | I2C expansion header SDA / SCL | I2C0; GP13 is at the keep-out edge, route inward |
+| GP12 / GP13 | 16 / 17 | I2C0 SDA / SCL: PD trigger and expansion header | the POWER port's PD trigger is on this bus, so pull-ups are fitted (ADR 0009); GP13 is at the keep-out edge, route inward |
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
@@ -128,7 +132,7 @@ interface. The core has no GPS.
 | GP18 / GP19 | 24 / 25 | Azimuth encoder A / B | PIO1, consecutive pair (F1); GP18 is at the keep-out edge, route inward |
 | GP20 / GP21 | 26 / 27 | Altitude encoder A / B | PIO1, consecutive pair (F1) |
 | GP22 | 29 | Power-bank keep-alive MOSFET | near the 5 V input (F15) |
-| GP26 / GP27 | 31 / 32 | Power input CC1 / CC2 | ADC0 / ADC1; firmware clears input enable on these pads |
+| GP26 / GP27 | 31 / 32 | spare | ADC0 / ADC1, not 5 V tolerant; freed by ADR 0009, which reads the source over I2C |
 | GP28 | 34 | Port C fault | used as a digital input; open drain, pull-up to 3.3 V |
 | GP23–25, GP29 | — | not available | CYW43439 and VSYS sensing |
 
@@ -147,24 +151,25 @@ Carrier board rules that come with this pinout:
    edge. No metal around the antenna. Encoder jacks and cables stay on the right edge, away from
    that end.
 2. Route USB D− from TP2, D+ from TP3 and USB ground from TP1, and BOOTSEL from TP6, to the box's
-   USB-C power
-   and data port at the USB end. Flashing and the USB console (F10, F17) then work without opening the
-   enclosure.
+   "USB/DATA" USB-C port at the USB end. Power comes in on a separate "POWER" USB-C port
+   (ADR 0009); USB/DATA VBUS also feeds the 5 V rail through an ideal diode.
+   Flashing and the USB console (F10, F17) then work without opening the enclosure, while
+   another source powers the box.
 3. No 5 V signal may reach any GPIO directly. The 5 V tolerance of GP0–25 holds only while 3.3 V is
    up, and
    GP26–29 have none. Encoder lines get a level shifter, or series resistors with clamps to 3.3 V,
    plus the RC
    filter; the PRD's hardware table describes the input protection.
-4. Each power input CC line is read through a small series resistor (the ADC input is about 100 kΩ)
-   and a small
-   capacitor. A power bank holds CC at about 2 V at most, which is inside the ADC range.
+4. The POWER port's CC lines belong to the PD trigger alone: no ADC, resistor or capacitor on
+   them, since PD signals over CC (ADR 0009). USB/DATA carries 5.1 kΩ Rd on each CC line.
 5. Port A gets a USB-C crossover rule: the core transmits on D+ and receives on D-. A handset
    receives on D+ and transmits on D-. The handset link spec must state this. Ports B and C are
    plain USB: D+ to D+, D- to D-.
 6. Port A has series resistors and ESD protection on TX and RX. Ports B and C have ESD on D+ and
    D- and no series resistors at the socket. Every port has a current-limited load switch on 5 V.
 7. All three ports are fitted. Each 5 V enable has a pull-down, so an idle port is off. One
-   enclosure, with three port openings labelled A "HANDSET", B "USB" and C "USB" (ADR 0008).
+   enclosure, with three port openings labelled A "HANDSET", B "USB" and C "USB" (ADR 0008),
+   plus "POWER" and "USB/DATA" at the USB end (ADR 0009).
 8. Every pull-down that must hold a pin low is external and 8.2 kΩ or less (E9). The firmware drives
    every port
    enable low early in boot, before it enables any input on those pins. The bridge's RUN pin
@@ -176,8 +181,9 @@ Carrier board rules that come with this pinout:
 ## Consequences
 
 - No pins are needed for any display, knob, keypad or buzzer. Later phases add handsets, not board revisions.
-- There are no spare GPIO (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008).
-  A new input means a revision of this ADR, sharing a fault pin (and accepting the power
+- GP26 and GP27 are the only spare GPIO, freed by ADR 0009; both are ADC pins and not 5 V
+  tolerant. (GP10 went to port B's enable so GP11 could carry link RTS, ADR 0008.) Beyond them,
+  a new input means a revision of this ADR, sharing a fault pin (and accepting the power
   cycling), or an I2C expander on the expansion header.
 - Port C costs about $0.50 a board and adds no new part types. A Phase 1 box has three unused
   ports instead of two. The USB bridge on ports B and C adds about $2.50–3 (ADR 0008).
