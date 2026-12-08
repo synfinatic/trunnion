@@ -16,7 +16,7 @@ status: hardened
 - Positioning: a Celestron Smart DewHeater and Power Controller for non-Celestron scopes, aimed at
   the original Pegasus DewMaster's visual niche (DewMaster2 went the imaging route)
 - It is the kit's 12 V power hub: battery in; heater/fan ports and a feed to the core out (9 V PD
-  on USB-C since PRD v0.12); all metered, so battery used and time left cover the whole kit
+  on USB-C since PRD v0.13); all metered, so battery used and time left cover the whole kit
 - 5 identical ports, each its own MOSFET with PWM, every one rated for a 2" EP strap; any port is a
   strap or a cooling fan (visual Dobs and SCTs use fans), assigned on the handset
 - One ambient temperature/humidity sensor; 2 temperature-probe ports (no strap with a built-in
@@ -42,7 +42,7 @@ status: hardened
 - Pegasus moved its dew line toward imagers; the visual-only niche may be small
 - With no handset, a "battery won't make dawn" warning reaches no one
 
-## Settled after hardening (2026-12-07, PRD v0.12)
+## Settled after hardening (2026-12-07, PRD v0.13)
 
 - Hub-to-core link: one stock USB-C cable into the core's POWER port. The hub is a PD source
   offering 9 V; data is 3.3 V TTL serial on D+/D−, with port A's crossover rule (ADR 0009

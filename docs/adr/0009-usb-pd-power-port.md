@@ -6,10 +6,10 @@
 - Supersedes in part: ADR 0003 (its "no USB PD" and its CC-reading source table). ADR 0003's
   hold-up for the core, 3 A buck and port warnings stay.
 - Changes: ADR 0002 (rules 2, 4, 5, 6 and 7, GP26/GP27, the I2C bus, PIO2).
-- Revised 2026-12-07 for PRD v0.12: the POWER port's D+/D− carry a 3.3 V TTL serial link to
+- Revised 2026-12-07 for PRD v0.13: the POWER port's D+/D− carry a 3.3 V TTL serial link to
   GP26/GP27, so the D14 power and dew hub can power the core and talk to it over one USB-C cable
   (decision 8). GP26/GP27 are no longer spare.
-- Revised 2026-12-07 for PRD v0.12: the ideal-diode OR at the buck input becomes a priority
+- Revised 2026-12-07 for PRD v0.13: the ideal-diode OR at the buck input becomes a priority
   power switch that prefers POWER at 9 V over the barrel (decision 2), so a bank runs the core
   while a battery on the barrel is only watched (ADR 0010).
 

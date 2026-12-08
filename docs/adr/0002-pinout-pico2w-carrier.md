@@ -24,7 +24,7 @@
 - Revised 2026-12-07 for ADR 0009 and PRD v0.11: power moves to a separate USB-C "POWER" port
   with a PD trigger on I2C0. The Pico's USB goes to its own "USB/DATA" port. GP26/GP27 no
   longer read CC and become spare. Rules 2, 4 and 7 change.
-- Revised 2026-12-07 for ADR 0009 decision 8 and PRD v0.12: GP26/GP27 carry a TTL serial link
+- Revised 2026-12-07 for ADR 0009 decision 8 and PRD v0.13: GP26/GP27 carry a TTL serial link
   on the POWER port's D+/D− for the D14 hub, as a PIO UART in PIO2. Rules 5 and 6 change; no
   spare GPIO again.
 - Revised 2026-12-07 for ADR 0010: two INA226s on I2C0 read the barrel and the 5 V rail.
