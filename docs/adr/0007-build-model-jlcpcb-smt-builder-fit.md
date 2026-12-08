@@ -4,6 +4,8 @@
 - Date: 2026-12-06
 - Requirements: N9, D8
 - Revised 2026-12-07 for ADR 0010: task to count and cut Extended part types.
+- Revised 2026-12-08: the loading fee is $3.07 per Extended type in Economic PCBA (was "about
+  $3"); the carrier design estimates about 27 types.
 
 ## Context
 
@@ -37,7 +39,8 @@ Rejected:
 - JLCPCB charges a loading fee for each Extended part type (about 20 on this board). That counts
   against N9.
 - **Task before layout: count and cut the Extended part types** (owner, 2026-12-07). The fee is
-  per type per order (about $3, *estimate*), so in a 5-board run 25–30 types add about $15–18 a
+  per type per order ($3.07 in Economic PCBA, JLCPCB price guide updated 2026-10-22; Basic
+  parts are free), so in a 5-board run 25–30 types add about $15–18 a
   board, more than any single part choice. The carrier design (written before ADRs 0009 and
   0010) says about 25. From the full BOM:
   1. Count the Extended types and record the total here and in the carrier design.

@@ -12,6 +12,9 @@
 - Revised 2026-12-07 for PRD v0.13: the ideal-diode OR at the buck input becomes a priority
   power switch that prefers POWER at 9 V over the barrel (decision 2), so a bank runs the core
   while a battery on the barrel is only watched (ADR 0010).
+- Revised 2026-12-08 with the carrier design v1.1 (owner): the barrel TVS is a TI TVS1800 (the
+  SMBJ18A's 29.2 V clamp exceeds the TPS2121's 24 V), and decision 8 now says how the HUSB238
+  is kept off D+/D−.
 
 ## Context
 
@@ -97,8 +100,10 @@ powers the board when nothing else does.
      starts at 5 V and the switch moves to POWER once PD reaches 9 V.
    - **No back-feed.** The switch blocks reverse current, so neither source drives the other: no
      12 V out of the USB-C socket into a bank. It replaces the ideal diode on this path.
-   - Its input rating must cover the barrel's surge clamp (the SMBJ18A clamps near 29 V); check
-     at layout, as ADR 0010 does for the barrel's INA226.
+   - Its input rating must cover the barrel's surge clamp. The TPS2121's inputs are rated to
+     24 V, so the carrier uses a TI TVS1800 flat-clamp TVS (≤ 23.4 V at 27 °C), not the
+     SMBJ18A (29.2 V). The TVS1800's margin at high temperature is an open question in the
+     carrier design.
 
    The buck (ADR 0003: ≥ 18 V in,
    3 A out, 5.1–5.2 V) makes the 5 V rail. 9 V is chosen over 12 V because nearly every PD bank
@@ -130,8 +135,10 @@ powers the board when nothing else does.
      valid hello from a hub on GP27. Only then does it drive D+. Until then the core sends
      nothing, so a charger that shorts D+ to D− (USB BC 1.2), a charger that holds them at
      2.0–2.7 V, or a laptop's USB signals cause no echo, no false link and no damage.
-   - **The PD trigger must leave D+/D− alone.** A HUSB238-class part uses only CC. A trigger that
-     also signals on D+/D− (QC, BC 1.2 or Apple modes) is ruled out; check at layout.
+   - **The PD trigger must leave D+/D− alone.** The HUSB238 has D+/D− pins for BC 1.2 and Apple
+     detection; the carrier leaves them unconnected, so only its CC pins reach the port. A
+     trigger that drives voltages on D+/D− (QC modes, such as the CH224Q) is ruled out. Hynetek
+     to confirm the open pins are allowed (carrier design, open question 23).
    - **The hub is a PD source offering 9 V.** Without PD the core still runs from its 5 V, with
      ADR 0003's headroom.
    - The link uses the accessory protocol designed with the handset (D14 needs self-describing

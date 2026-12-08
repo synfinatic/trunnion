@@ -8,6 +8,8 @@
 - Revised 2026-12-07 in review: INA226 instead of INA219, and a second INA226 on the 5 V rail.
   The INA219's 26 V limit sat below the barrel's surge clamp, and the owner found the INA226 the
   cheaper part.
+- Revised 2026-12-08 with the carrier design v1.1 (owner): the barrel TVS is a TI TVS1800
+  (≤ 23.4 V clamp at 27 °C) in place of the SMBJ18A, so the INA226's margin grows.
 
 ## Context
 
@@ -66,7 +68,8 @@ would need its own datasheet check; not chosen.
 
 1. **Barrel sense.** One INA226's VBUS pin reads `VIN_BARREL`, after the reverse-polarity FET and
    the TVS, ahead of the priority switch (ADR 0009 decision 2). Its shunt inputs are tied
-   together to the same node. The SMBJ18A's ~29 V peak clamp is inside the 36 V operating range
+   together to the same node. The barrel TVS1800's clamp (≤ 24.7 V worst case; the SMBJ18A
+   it replaced clamped near 29 V) is inside the 36 V operating range
    and well inside the 40 V absolute maximum on VBUS, IN+ and IN− (SBOS547C, section 5.1).
 2. **Rail sense.** The other INA226's VBUS pin reads the shared 5 V rail (ADR 0003) at the node
    that feeds the port load switches, so it sees what every source delivers: the buck, the 5 V
