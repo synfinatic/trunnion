@@ -22,3 +22,5 @@ ignores:
   # License texts are kept verbatim.
   - "LICENSE.md"
   - "hardware/LICENSE.md"
+  # BMad decision logs: written by memlog.py, one append-only entry per line.
+  - "**/.memlog.md"
