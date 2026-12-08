@@ -4,7 +4,9 @@ Dec 7, 2026 · @Aaron · Status: Draft v0.10
 
 **Changes in v0.10.** The D1 spike now tests TinyGo where it is least proven, ranked by risk
 (ADR 0001): access-point mode with DHCP, phone reconnects and a 6 h soak, and `Q` latency with 4
-clients come first. These used to wait for E03, after the go/no-go. Two facts are corrected, both
+clients come first. These used to wait for E03, after the go/no-go. ADR 0001 holds the only full
+gate list, with pass thresholds, a watchdog gate, flash writes with the radio and UART link up,
+and the radio's power draw. Two facts are corrected, both
 checked in TinyGo 0.45.0: TinyGo builds the RP2350 with software floating point, so the FPU helps
 only a C build; and TinyGo has a multicore scheduler, still untested here.
 
@@ -327,7 +329,7 @@ plus a screen"; it is a Nexus DSC Pro-class computer without a main display.
 
 | # | Decision | Options | Recommendation | Decide by |
 | --- | --- | --- | --- | --- |
-| D1 | Firmware stack | Pico SDK in plain C; TinyGo; Rust/embassy; MicroPython | TinyGo (decided: owner prefers Go). The E01 walking skeleton is the spike, with eight gates in ADR 0001 ranked by risk. First: AP mode with DHCP; 50 phone reconnects, 20 silent drops and a 6 h soak with no hang, reboot or lost count; `Q` latency with 4 clients. Then no allocation per request, PIO and radio together, flash writes with the radio up, USB alongside WiFi, and compute and RAM numbers. A failed gate whose fix inside `cyw43439` or `seqs` takes more than a week (owner) → the Pico SDK in C (owner; MicroPython ruled out: its garbage collector conflicts with N4 and the no-allocation rule). The Pico 2 W hardware is not in question | Before Phase 1 coding |
+| D1 | Firmware stack | Pico SDK in plain C; TinyGo; Rust/embassy; MicroPython | TinyGo (decided: owner prefers Go). The E01 walking skeleton is the spike; ADR 0001 holds its gates, ranked by risk. The first three: AP mode with DHCP; phone reconnects and a 6 h soak with no hang, reboot or lost count; `Q` latency with 4 clients. A failed gate whose fix inside TinyGo, `cyw43439` or `seqs` takes more than a week (owner) → the Pico SDK in C (owner; MicroPython ruled out: its garbage collector conflicts with N4 and the no-allocation rule). The Pico 2 W hardware is not in question | Before Phase 1 coding |
 | D2 | Encoder count per rev | 10,000 vs 40,000 | Measure on the scope (see above) | Before Phase 1 bench test |
 | D3 | Physical inputs | None (app only); 2 buttons on eyepiece module; joystick; modular handsets | **Decided: modular.** Inputs live on optional handsets the observer chooses (knob, keypad, buttons); the core has only a WiFi reset button (F18). One reference handset first; others can follow from a documented handset protocol | Decided (hardware interaction spec) |
 | D4 | Handset link | Wired UART on accessory port; WiFi/BLE remote; I2C over long cable | **Decided:** a smart handset with its own MCU, on the USB-C serial accessory port, port A (F12), docked or on a cable. The handset puts a series resistor (about 330 Ω) on its TX and RX and no strong pull-up on its RX, so plugging it into USB port B or C by mistake is harmless: the hub's USB reset then drives against a resistor, not a bare MCU pin (ADR 0008). Phone apps can use the same protocol over WiFi. Bluetooth LE later, only if asked for: the radio supports it, but SkySafari does not use it | Decided (hardware interaction spec) |
@@ -359,7 +361,7 @@ ship without solving it.
 | A2-stepping boards and E9 leakage | Low | Low | Driven inputs; no internal pull-downs; prefer A4 boards |
 | Alignment math in Phase 1.5 is harder than expected | Medium | High | Ship two-star (A1) first and add terms only as A3 allows; test against SkySafari on the same counts |
 | A power bank ignores the keep-alive pulses and turns off | Medium | High | Pulse current, length and interval are settings (F15); test against several common banks |
-| TinyGo's WiFi stack (`cyw43439` AP mode, `seqs`) hangs, drops or leaks under phone reconnects; AP mode has no upstream example | Medium | High | D1 spike gates 1–3 (ADR 0001) run first: AP and DHCP, reconnects, silent drops, 6 h soak, latency with 4 clients. Failure past a one-week fix budget → C |
+| TinyGo's WiFi stack (`cyw43439` AP mode, `seqs`) hangs, drops or leaks under phone reconnects; AP mode has no upstream example | Medium | High | D1 spike gates 1–3 (ADR 0001) run first: AP and DHCP, reconnects, silent drops, 6 h soak, latency with 4 clients. A failed gate past a one-week fix budget → C |
 | Soft-float maths in TinyGo misses A7 | Low | Medium | Benchmark a 50-point fit in the D1 spike |
 | TinyGo does not use the RP2350 FPU, so Phase 2's catalog filter runs slowly | Medium | Medium | Record `float64` and `float32` filter times in the D1 spike; plan Phase 2 around them (precompute, spatial index), or a C build |
 | CPU or RAM too small for the core plus several clients (handset, eFinder, apps) | Low | High | D1 spike benchmark: double-precision alt/az transforms per second, a filter pass over ~13,000 objects, free RAM with WiFi and 4 clients, second-core use. Bad numbers trigger the plain-C fallback |

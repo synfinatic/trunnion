@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-04 (spike gates refined 2026-12-07)
-- Requirements: D1, F1, F3, F4, F5, F8, F10, F16, F17, A7, N1, N4, N5, N10
+- Requirements: D1, F1, F3, F4, F5, F8, F10, F12, F15, F16, F17, A7, N1, N4, N5, N6, N10
 
 ## Context
 
@@ -30,10 +30,20 @@ Checked on 2026-12-07 against TinyGo 0.45.0 and `cyw43439` v0.2.0:
   filter is the exposed workload.
 - **Second core.** TinyGo has a `cores` scheduler (`runtime_rp2_cores.go`), but
   `rp2350.json` defaults to the cooperative `tasks` scheduler. Untested here.
-- **Peripherals.** The UART has no DMA (ADR 0008). Expect a few such gaps, each
-  closed with a small TinyGo-only adapter.
-- **Not in question:** PIO, flash, USB CDC, reboot to bootloader and the
-  watchdog are all present in TinyGo 0.45.0.
+- **UART.** TinyGo 0.45.0's UART has known gaps (ADR 0008): `UARTConfig.RTS`
+  sets the pin as a plain GPIO output, so RTS never reaches it; `FEN` is never
+  set, so the 32-byte receive FIFO is off; the receive-timeout interrupt (`RTIM`)
+  is not enabled; the 128-byte ring buffer drops bytes silently (`Receive`
+  ignores `Put`'s result); and there is no DMA. ADR 0008's link adapter works
+  around the first three. Expect a few more such gaps elsewhere, each closed with
+  a small TinyGo-only adapter.
+- **Flash writes.** On the default scheduler, TinyGo turns interrupts off for the
+  whole erase and program (`runtime_rp2_flashsafe_single.go`). Under `cores` it
+  parks the other core instead (`runtime_rp2_flashsafe_cores.go`), which is
+  different code. Anything interrupt-driven waits out a sector erase: the radio,
+  the UART link and `Q` replies.
+- **Not in question:** PIO, USB CDC, reboot to bootloader and the watchdog are
+  all present in TinyGo 0.45.0. The watchdog is untested here.
 
 lwIP linked into TinyGo through cgo was considered and rejected. It replaces only
 the TCP/IP layer, not the Go radio driver where AP-mode risk sits, and its port
@@ -44,39 +54,74 @@ layer would be new glue that no one else runs.
 Use TinyGo, pinned in `.tinygo-version` (0.45.0, requires Go 1.26–1.27). The E01
 walking skeleton is the spike. It passes only if every gate below passes on a
 bare Pico 2 W, run by scripts under `tools/` (INV-1). Gates 1–3 are the reason
-for the spike; run them first.
+for the spike; run them first. This ADR holds the only full list of gates; other
+documents point here.
+
+Every gate runs with the watchdog on (gate 8), and every measured number is
+recorded (see Results).
 
 1. **AP and DHCP (F5, N5).** `StartAP` plus the `seqs` DHCP server. An iPhone
    and an Android phone each join, get an address and open the BBox port. Boot
    to ready < 15 s.
-2. **Reconnect and soak (N10, INV-6).** 50 phone WiFi toggles with no hang,
-   reboot or lost count. Also 20 drops with no TCP close (phone walks out of
-   range); the slot is reclaimed and the phone reconnects at once. Then a soak of
-   at least 6 h, BBox polled the way SkySafari polls, with no reboot, no stall
-   and no growth in heap use.
-3. **Latency under load (N4, F4).** With 4 clients connected: `Q` answered in
-   < 5 ms at the device, round trip < 50 ms on the AP link. Record the radio
-   power-save mode used, since it changes the round trip.
-4. **No allocation on the request path (INV-4).** `make allocs` and a heap
-   counter across the soak show that `seqs` and our servers do not allocate per
+2. **Reconnect and soak (N10, INV-6).**
+   - 50 phone WiFi toggles, 25 from the iPhone and 25 from the Android phone,
+     with private (randomized) MAC addresses on. Record the `seqs` DHCP lease
+     pool size; the toggles must outnumber it, so the test proves leases are
+     reclaimed, not just reused. No hang, reboot or lost count.
+   - 20 drops with no TCP close (phone walks out of range): the slot is
+     reclaimed and the phone reconnects at once.
+   - A soak of at least 6 h, BBox polled the way SkySafari polls. Sample
+     `runtime.ReadMemStats` (`HeapInuse`, `Mallocs`, `NumGC`) every minute: after
+     warm-up, `Mallocs` and `HeapInuse` stay flat. No `Q` round trip over
+     500 ms; log the maximum. No reboot.
+3. **Latency under load (N4, F4).** With 4 clients connected, over 10,000 `Q`s:
+   the maximum time from request to reply at the device is < 5 ms, and the p99
+   round trip on the AP link is < 50 ms. Log p50, p99 and maximum, and the radio
+   power-save mode used. Also measure `Q` during a settings save (gate 6): if it
+   breaks 5 ms, record it here as an accepted exception. Saves are rare and
+   user-driven, and F16 drops every client on a save anyway.
+4. **No allocation on the request path (INV-4).** `make allocs` is clean, and
+   gate 2's flat `Mallocs` shows that `seqs` and our servers do not allocate per
    `Q` or per reconnect.
 5. **Coexistence (F1, N1, INV-2).** PIO counters and the CYW43 driver (PIO0 plus
    DMA) loaded together. Zero lost counts at 1 MHz edges while gate 3's load runs.
-6. **Flash with the radio up (F8, F16).** Save settings 100 times while 2
-   clients are connected. No crash, no radio fault, and a valid slot after a power
-   cut during a write.
+6. **Flash with the radio and UART up (F8, F12, F16).** Save settings 100 times
+   while 2 clients are connected and UART1 runs at 1 Mbaud with RTS on GP11
+   through ADR 0008's adapter, fed by a second Pico standing in for the RP2040
+   bridge.
+   - No crash, no radio fault, no dropped client, no lost UART byte.
+   - Scope a GPIO toggled around each save; log the longest interrupt-off window.
+   - A power cut during a write leaves a valid slot.
+   - If gate 9 adopts `cores`, rerun this gate under `cores`.
 7. **USB alongside WiFi (F10, F17).** BBox and the console over USB CDC while
    gate 3's load runs; reboot to the bootloader on a USB command.
-8. **Compute and RAM (A7, Phase 2).** A 50-point fit < 100 ms. Record, for both
-   `float64` and `float32`: alt/az transforms per second and one filter pass over
-   ~13,000 objects. Record free RAM with WiFi up and 4 clients. Try the `cores`
-   scheduler with WiFi on core 0. Optionally try a custom target with the FPU
-   enabled and record whether it builds.
+8. **Watchdog (N10, INV-5).** On during every gate, fed only from the main loop,
+   with a timeout longer than the maximum (not typical) 4 KB sector erase time in
+   the datasheet of the Pico 2 W's flash part. It does not fire during a CYW43
+   firmware load, an AP start or a flash erase. A forced hang in the main loop
+   reboots the board.
+9. **Compute, RAM and power (A7, N6, Phase 2).**
+   - A 50-point fit < 100 ms. For both `float64` and `float32`, record alt/az
+     transforms per second and one filter pass over ~13,000 objects.
+   - Free RAM with WiFi up and 4 clients.
+   - Average current at 5 V with the AP idle and with 4 clients (USB power
+     meter). E03 sizes the power bank keep-alive (F15) from these numbers.
+   - The `cores` scheduler: if it builds and gate 2's soak passes with the
+     alignment benchmark on core 1, rerun gates 3, 5 and 6 under `cores` before
+     Phase 2 relies on it. Otherwise record "single core" and move on.
+   - Optionally, try a custom target with the FPU enabled and record whether it
+     builds.
 
-**Fallback.** If gate 1, 2 or 3 fails and the fix needs changes inside
-`cyw43439` or `seqs` that the owner cannot land within a week, switch to
-the Pico SDK in C. Gates 4–7 failing get the same budget. Gate 8 never fails the
-spike on its own: its numbers go into the Phase 2 plan.
+**Fallback.** A gate fails when it misses its bar and the fix, inside TinyGo
+(`machine`, `runtime`), `cyw43439`, `seqs` or our own TinyGo-only adapters,
+takes more than a week (owner). A local adapter that works around the problem,
+like ADR 0008's UART adapter, counts as a fix. A failed gate 1–8 switches the
+firmware to the Pico SDK in C. Gate 9 never fails the spike on its own: its
+numbers go into the Phase 2 plan.
+
+**Results.** Measured numbers for each gate go into a spike report,
+`docs/spike-d1.md`, so Phase 2 planning can cite them. The owner makes the
+go/no-go call from that report and records the outcome in this ADR.
 
 ## Consequences
 

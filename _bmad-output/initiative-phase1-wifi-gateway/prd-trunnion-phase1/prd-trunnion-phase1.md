@@ -223,25 +223,16 @@ Owns CAP-1, CAP-3, CAP-7 (core), CAP-2 (MVP). SkySafari pushes to targets over t
 counting, a BBox TCP server, BBox and a debug console over USB serial, reboot-to-bootloader for USB
 flashing (F17), and the bench harness core. Doubles as the TinyGo spike (D1).
 Done when: SkySafari as a Basic Encoder System tracks both axes on the bench, the harness proves
-zero lost counts (INV-2), and every spike gate in ADR 0001 passes, the compute and RAM benchmark
-included. Moves OKR-1, OKR-2, OKR-4. Needs ADR 0002; nothing from other epics.
+zero lost counts (INV-2), every spike gate in ADR 0001 has run, and gates 1–8 pass (gate 9 records
+numbers only). Moves OKR-1, OKR-2, OKR-4. Needs ADR 0002; nothing from other epics.
 
 Saved for this epic:
 
-- Spike gates, ranked by risk (ADR 0001); run 1–3 first, because they are where TinyGo is least
-  proven:
-  1. Access point with DHCP: `StartAP` (no upstream example) and the `seqs` DHCP server; an iPhone
-     and an Android phone join.
-  2. 50 phone WiFi toggles, 20 drops with no TCP close, and a soak of at least 6 h: no hang,
-     reboot, lost count or heap growth. Pulled forward from E03 so the go/no-go rests on it.
-  3. `Q` < 5 ms at the device and < 50 ms round trip with 4 clients connected.
-  4. No allocation per `Q` or per reconnect, in `seqs` as well as our code (INV-4).
-  5. PIO counters next to the CYW43 driver: zero lost counts under gate 3's load.
-  6. 100 settings saves with the radio up and clients connected.
-  7. USB CDC and reboot to bootloader while WiFi is busy.
-  8. Compute and RAM numbers (below).
-- Fallback (OQ-5): a failed gate whose fix inside `cyw43439` or `seqs` takes more than a week
-  (owner) sends the firmware to C. Gate 8 alone never fails the spike.
+- Spike gates: ADR 0001 holds the full list, ranked by risk, with pass thresholds and the fallback
+  rule (OQ-5). Run the first three first, because they are where TinyGo is least proven: access
+  point with DHCP; phone reconnects, silent drops and a 6 h soak; `Q` latency with 4 clients. The
+  reconnect test is pulled forward from E03 so the go/no-go rests on it. Results go in
+  `docs/spike-d1.md`.
 - PIO quadrature decoding is proven (owner); E01 tests our TinyGo implementation, not PIO's ability.
   The spike's unknowns are TinyGo loading PIO programs next to the CYW43 driver, and reading each
   count in one safe step.
@@ -251,10 +242,9 @@ Saved for this epic:
 - Bench harness core arrives here: flash and reset control, an encoder simulator (second Pico with
   PIO, exact step counts), a host BBox client under `tools/`. Later epics add their own bench tests
   (INV-1).
-- Compute and RAM benchmark (owner decision): alt/az transforms per second, a 50-point alignment
-  fit (A7), a filter pass over ~13,000 catalog objects, free RAM with WiFi up and 4 clients, and
-  whether TinyGo can use the second core (`cores` scheduler). TinyGo 0.45.0 does not use the FPU,
-  so time `float64` and `float32` both; the numbers feed the Phase 2 plan.
+- Compute, RAM and power numbers (owner decision): ADR 0001 gate 9. TinyGo 0.45.0 does not use
+  the FPU, so `float64` and `float32` are both timed; the numbers feed the Phase 2 plan, and the
+  radio's draw feeds E03's keep-alive sizing.
 - Bench instruments on hand: FeelTech FY6600-30M 2-channel USB signal generator (quadrature,
   edge-rate sweeps, noise) and Rigol DS1104Z USB/network scope (latency, boot time, PWM, keep-alive
   pulses).
@@ -311,7 +301,7 @@ Saved for this epic:
 | OQ-2 | **Pinout (D8): decided** in ADR 0002, from the hardware interaction spec's inventory, and checked against the RP2350 and Pico 2 W datasheets | Owner | Decided |
 | OQ-3 | **Station mode phase (D9):** Phase 1.5 or 2 | Owner | Phase 1 ship |
 | OQ-4 | **Counts per rev (D2):** measure 10,000 vs 40,000 on the reference scope | Owner | Before E01 bench test |
-| OQ-5 | **TinyGo spike (D1):** if an E01 spike gate (ADR 0001) fails and its fix inside `cyw43439` or `seqs` takes more than a week (owner), switch to the Pico SDK in C (owner; MicroPython ruled out by its garbage collector). The Pico 2 W hardware is not in question | E01 | End of E01 spike |
+| OQ-5 | **TinyGo spike (D1):** if an E01 spike gate (ADR 0001) fails and its fix inside TinyGo, `cyw43439` or `seqs` takes more than a week (owner), switch to the Pico SDK in C (owner; MicroPython ruled out by its garbage collector). The Pico 2 W hardware is not in question | E01 | End of E01 spike |
 | OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C accessory ports (all fitted since PRD v0.7; B and C USB host since v0.8), WiFi reset button, no GPS on the core | Owner | Resolved |
 | OQ-7 | **SkySafari alignment bench checks:** does SkySafari add its own local offset on top of a sync; what rule starts a new alignment; does its Alpaca connection send time and site like LX200 | Owner, at the bench | Before Phase 1.5 alignment work |
 | OQ-8 | **Decided — N6 split:** N6 covers the core's own draw; accessory power (eFinder ≈ 1 A) is counted separately; OKR-5 runtime is measured with no accessories | Owner | Decided |
@@ -321,7 +311,7 @@ Saved for this epic:
 | Risk | Mitigation |
 | --- | --- |
 | Phones leave or bypass an access point with no internet, and Phase 1 is AP only | Document the phone setting; test on iOS and Android in E01 |
-| The CYW43 radio running an AP alone exceeds the 200 mA budget (OKR-5) | Measure draw in the E01 spike before E03 sizes the keep-alive |
+| The CYW43 radio running an AP alone exceeds the 200 mA budget (OKR-5) | Measure draw in the E01 spike (ADR 0001, gate 9) before E03 sizes the keep-alive |
 | TinyGo's WiFi stack (`cyw43439` AP mode, `seqs`) hangs or drops phones under reconnects | Spike gates 1–3 in E01, run first (ADR 0001); plain-C fallback (OQ-5) |
 | TinyGo lacks the CPU or RAM headroom for later phases | Compute and RAM benchmark in E01; plain-C fallback (OQ-5) |
 | SkySafari Basic Encoder misbehaves on port 4030 | Configurable port (F4); test 4030 and an alternate in E01 |
