@@ -78,10 +78,14 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
   `sync/atomic` or a sequence-counter snapshot. Never read a 64-bit value as two
   separate 32-bit loads.
 - **Power-loss-safe flash.** Settings carry a schema version and CRC and are
-  written to two alternating slots (F8) at a fixed address at the end of flash,
+  written to the next slot of a ring (F8) at a fixed address at the end of flash,
   never directly after the firmware image, so they survive USB flashing.
   Migrations from old versions are plain Go with tests. Firmware is updated over
   USB only; there is no OTA (F17).
+- **Flash wear.** The Pico is soldered, so worn flash ends the board (N11). Save
+  settings only on an observer change, never from runtime state (position, syncs).
+  User files go in the littlefs region (F21), never written while a pointing
+  client is connected.
 - **One place for hardware facts.** Pin assignments, PIO programs and clock setup
   each live in a single file. No pin numbers in logic code.
 - **Logging.** Leveled, over USB CDC, compiled out of release builds. Never log from
