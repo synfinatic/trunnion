@@ -855,7 +855,7 @@ several power banks with and without PD.
 | --- | --- | --- | --- |
 | 1 | Does the StarMaster harness's rocker-box RJ-45 carry only the eight Nexus encoder pins, or also the serial lines the Astro Devices cable splits out? | Owner, at the scope | Before routing J2 |
 | 2 | PRD updates: the hardware table rows for Encoder connectors (RJ-45, Nexus), Input protection (74LVC2G17 buffer), Indicator (fault LED) and Controls (BOOTSEL button); the build model (ADR 0007) | John (PM) / owner | Before E03 |
-| 3 | Hardware interaction spec inventory: add the fault LED, the BOOTSEL button, the POWER, USB/DATA and GOTO labels, and the Pi bay's camera opening | Sally (UX) / owner | Before E03 |
+| 3 | **Closed (2026-12-08):** the hardware interaction spec now lists the fault LED, the BOOTSEL button, the POWER, USB/DATA, HANDSET and GOTO labels, and the Pi bay's camera opening | — | — |
 | 4 | Hold-up capacitor part and size, from the measured dip (ADR 0003) | Schematic author, after the bench | Before layout |
 | 5 | Resolved (PRD v0.7; port C since removed by ADR 0011): no part differs between sheet instances | — | — |
 | 6 | Check the TP6 series resistor and the TP pad positions against the Pico 2 W schematic and Fig. 5; pick the plated-hole size | Schematic author | Before layout |
