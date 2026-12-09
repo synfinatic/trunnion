@@ -5,8 +5,8 @@ Dec 8, 2026 · @Aaron · Status: Draft v0.15
 **Changes in v0.15.** User files live in the Pico 2 W's own flash, with no SD card or flash chip
 (owner). Observers upload observing lists, comet orbital elements and custom objects from the web
 page, and they survive USB firmware updates (F21). The Pico is soldered (ADR 0004), so worn flash
-means a dead board: settings move from two slots to a ring of slots with a save-rate limit and an
-erase counter (F8), and a new endurance target, N11, bounds the wear. An SD card would also need
+means a dead board: settings move from two slots to a ring of slots with a save-rate limit and a
+sequence number (F8), and a new endurance target, N11, bounds the wear. An SD card would also need
 4 GPIO, and ADR 0002 has none spare. Adds F21, N11 and D15; updates F8 and the Phase 1 hooks.
 The filesystem library is chosen in the E01 spike; `soypat/lfs` leads, since tinyfs allocates on
 every file operation (D15).
@@ -216,7 +216,7 @@ for, built later.
 | F5 | WiFi access-point mode by default with a fixed SSID suffix from the board ID and a fixed IP (e.g. 10.0.0.1) | P0 |
 | F6 | Optional station mode to join a home or star-party network, falling back to AP if it fails within 15 s | P2 — Phase 1.5 or 2 (D9) |
 | F7 | Web page (phone browser) for status, live counts, encoder settings, WiFi settings and telescope profile selection. No firmware update over WiFi: firmware is flashed over USB (F17) | P1 |
-| F8 | Settings persist in flash across power cycles and across USB firmware updates (F17). Settings live at a fixed address at the end of flash, outside any firmware image, never directly after the image; a schema version drives migrations between firmware versions. Each save writes the next slot of a ring of N slots (N ≥ 16 sectors, *estimate*; the newest valid CRC wins), so a power cut mid-write keeps the previous settings. Saves happen only when the observer changes a setting, never from runtime state (position, syncs, a horizon sweep in progress); changes close together are combined, with a minimum gap between saves. The settings header carries an erase counter, shown in the web page (F7) and on the USB console (F10). Endurance target: N11 | P0 |
+| F8 | Settings persist in flash across power cycles and across USB firmware updates (F17). Settings live at a fixed address at the end of flash, outside any firmware image, never directly after the image; a schema version drives migrations between firmware versions. Each save writes the next slot of a ring of N slots (N ≥ 16 sectors, *estimate*), so a power cut mid-write keeps the previous settings. Saves happen only when the observer changes a setting, never from runtime state (position, syncs, a horizon sweep in progress); changes close together are combined, with a minimum gap between saves. Each slot header carries a 32-bit settings sequence number, one more than the slot it replaces: at boot the valid slot (CRC correct) with the highest sequence number is the current one, and the sequence number divided by N is the erases each settings sector has taken. It is shown in the web page (F7) and on the USB console (F10). A WiFi reset (F18), a profile change or a settings migration carries it forward; nothing sets it back to zero. Endurance target: N11 | P0 |
 | F9 | Status LED shows power, WiFi up, and client connected; dimmable or off for dark sites | P0 |
 | F10 | USB CDC serial on the "USB/DATA" port exposes the same BBox protocol and a debug console. It works while a separate source powers the box on the POWER port or the barrel (ADR 0009) | P0 |
 | F11 | ASCOM Alpaca Telescope device (HTTP/JSON + UDP discovery): report RA/Dec and Alt/Az, take `SlewToCoordinatesAsync` as the push-to target (completes instantly, never slews), `SyncToCoordinates` as "add alignment point" (A2). Time and site come from the time and site service (F13). An LX200 subset serves the eFinder and SkySafari: position, sync (`:CM#`) as "add alignment point", and the site and time set commands. Which protocol leads in Phase 1.5 is D10 | P2 — Phase 1.5, needed by Phase 2 |
@@ -301,7 +301,7 @@ bands.
 | N8 | Temperature | Function from −10 °C to +40 °C with dew present | Freezer and field test |
 | N9 | Phase 1 BOM | < $30 for board, connectors, PCB share and enclosure (*estimate*); Pico 2 W lists at $7 | BOM spreadsheet |
 | N10 | Reliability | Survive WiFi client drop and reconnect with no count loss or reboot; hold a SkySafari session ≥ 6 h | Toggle phone WiFi 50 times; field session log |
-| N11 | Flash endurance | No flash sector reaches its rated 100,000 erases within 20 years of heavy use: 300 sessions a year, each with 50 settings changes and 20 file writes (*estimate*). The Pico is soldered (ADR 0004), so wear-out ends the board | Host test: a fake flash counts erases per sector while the settings ring (F8) and the filesystem (F21) replay the usage profile; the F8 erase counter on a field unit |
+| N11 | Flash endurance | No flash sector reaches its rated 100,000 erases within 20 years of heavy use: 300 sessions a year, each with 50 settings changes and 20 file writes (*estimate*). The Pico is soldered (ADR 0004), so wear-out ends the board | Host test: a fake flash counts erases per sector while the settings ring (F8) and the filesystem (F21) replay the usage profile; the F8 settings sequence number on a field unit |
 
 **Accuracy note.** Encoder resolution is not the accuracy bottleneck. Real DSC pointing error comes
 from mount non-perpendicularity, level, encoder coupling slop, and the alignment model. That error
