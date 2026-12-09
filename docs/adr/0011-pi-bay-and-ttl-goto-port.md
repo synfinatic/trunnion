@@ -1,7 +1,7 @@
 # 0011. Pi Zero 2 W bay and a TTL GoTo port in place of the USB bridge
 
-- Status: proposed
-- Date: 2026-12-08
+- Status: accepted
+- Date: 2026-12-08 (accepted 2026-12-09)
 - Requirements: F12, F19, N6, N7, N9, U4, D7, D11, D13
 - Supersedes: ADR 0008
 - Changes: ADR 0002 (GP5–GP11, GP17, GP28, PIO2, rules 5–7), ADR 0005 (port C removed),
@@ -73,7 +73,8 @@ port like port A.
   The Pi is placed so that port faces the enclosure wall.
 - **Power.** The Pi and camera count as the eFinder's 1.0 A in F19. The bridge's ~50 mA leaves
   the core's own draw (N6).
-- **Proposed pins** (ADR 0002 to be revised; these are the pins the bridge and port C free):
+- **Pins** (ADR 0002 holds the final table and series resistors; these are the pins the bridge
+  and port C free):
 
   | Pins | Use |
   | --- | --- |
@@ -82,7 +83,7 @@ port like port A.
   | GP7 | GOTO CC detect |
   | GP10 / GP14 | GOTO 5 V enable / fault (unchanged from port B) |
   | GP11 | Pi 5 V enable, pull-down of 8.2 kΩ or less (E9) |
-  | GP17 | Pi shutdown request (slow signal at the antenna end) |
+  | GP17 | Pi shutdown request to GPIO3 (slow signal at the antenna end; 100 Ω series, ADR 0002) |
   | GP28 | Pi running (input; not 5 V tolerant, and the Pi is 3.3 V) |
 
   [ASSUMPTION: GOTO at 9600 baud fits a PIO UART; which link gets UART1 is the architect's call.]
