@@ -2,16 +2,17 @@
 title: "Trunnion Phase 1: WiFi encoder gateway"
 template: prd
 label: "Initiative PRD"
-version: 1.8.0
+version: 1.9.0
 status: final
 created: "2026-12-04"
-updated: "2026-12-07"
+updated: "2026-12-09"
 sources:
   - docs/PRD.md
   - CLAUDE.md
   - docs/adr/0001-firmware-stack-tinygo.md
   - _bmad-output/initiative-phase1-wifi-gateway/ux-hardware-interface/ux-hardware-interface.md
   - docs/adr/0002-pinout-pico2w-carrier.md
+  - docs/adr/0011-pi-bay-and-ttl-goto-port.md
 ---
 
 # Trunnion Phase 1: WiFi encoder gateway
@@ -49,8 +50,8 @@ at the field.
 **Non-users.** Owners of GoTo, motorized or equatorial mounts.
 
 **Later users, same box.** Observers who want to work with no phone at all add an optional handset
-in Phase 2, and eFinder owners plug theirs into an accessory port. The Phase 1 board already has the
-ports for both (ADR 0002), so Phase 1 buyers never need a new board.
+in Phase 2, and the eFinder (Phase 3) is a Pi Zero 2 W in the box's Pi bay. The Phase 1 board
+already has the ports and the bay (ADR 0002, ADR 0011), so Phase 1 buyers never need a new board.
 
 ## OKRs
 
@@ -88,10 +89,12 @@ The owner set or accepted every band.
   Full port drivers come with the first accessory (Phase 1.5).
 - Accessory port bring-up test (owner, E03): proves the carrier board's ports work before any
   accessory exists.
-- Carrier board hardware for every phase, per ADR 0002 and ADR 0008: three USB-C accessory ports
-  (F12; port A TTL serial, ports B and C USB host through an RP2040 bridge), power input CC read,
-  I2C header. Pull-downs keep every port off
-  until the firmware turns it on.
+- Carrier board hardware for every phase, per ADR 0002 and ADR 0011: two USB-C accessory ports,
+  both TTL serial (F12; port A "HANDSET", port B "GOTO"), the Pi bay for the eFinder, the POWER
+  port's PD trigger, I2C header. Pull-downs keep every port and the bay off until the firmware
+  turns them on.
+- A fixed flash layout: firmware image, a reserved user-file region (F21, Phase 2) and the
+  settings ring at the end of flash (F8).
 - Compute and RAM benchmark in the E01 spike, so later phases (alignment fit, catalog filters,
   several clients) are known to fit before we build on TinyGo.
 
@@ -105,7 +108,10 @@ The owner set or accepted every band.
   cable; they carry the display, controls, audio and the GPS. On-device lookup by catalog number or
   common name, filters, imported lists, sites, horizon and cloud masks, all usable with no phone.
   Phone apps may use the handset protocol over WiFi.
-- eFinder over LX200 on a USB host port (B or C) with its stock cable (Phase 3, ADR 0008).
+- eFinder over LX200 on the Pi bay's UART: a Pi Zero 2 W, radio off, with a USB camera (Phase 3,
+  ADR 0011). An external eFinder Lite mk2 connects over WiFi.
+- User files (Phase 2, F21): observing lists, comets and custom objects uploaded from the web page
+  into the reserved flash region; the library is chosen in the E01 spike (D15).
 - Carrier board and enclosure: a separate hardware track under `hardware/`. Can start now that the
   pinout is chosen (ADR 0002), after the datasheet check. Goal: no board respin for later phases.
 
@@ -143,15 +149,19 @@ The owner set or accepted every band.
   - The server shall have a client limit (F4).
   - IF one client stalls, THEN the firmware shall keep serving every other client.
 - **INV-7 — Power-loss-safe settings:** The settings store shall write a schema version and CRC to
-  two alternating flash slots.
+  the next slot of a ring of flash slots (F8).
   - IF power fails during a write, THEN the firmware shall boot from the last valid slot (F8).
+  - The firmware shall save only when the observer changes a setting, never from runtime state,
+    and shall combine changes that come close together.
+  - No flash sector shall reach 100,000 erases within 20 years of heavy use (N11): the Pico is
+    soldered, so worn flash ends the board.
 
 ## Shared nouns and seams
 
 | Noun | What it is | Major states | Record held by |
 | --- | --- | --- | --- |
 | **Position snapshot** | Both axis counts read in one safe step | — (read-only to consumers) | PIO counters, read by the position service |
-| **Settings record** | Versioned, CRC-checked settings blob (F8, INV-7) | valid, corrupt, migrated | Flash, two slots |
+| **Settings record** | Versioned, CRC-checked settings blob (F8, INV-7) | valid, corrupt, migrated | Flash, ring of slots; the highest valid sequence number is current |
 | **Client session** | One connected BBox client, TCP or USB (F3, F4, F10) | connected, idle, timed out, closed | Protocol server, RAM |
 | **Telescope profile** | One named scope: its axis config (counts per rev and direction per axis, F2) plus reserved space for Phase 1.5 structural alignment terms (A4). Up to 4 stored (F16); the user picks the connected scope in the web UI or USB console | stored, active | Settings record |
 | **Device settings** | Settings of the box, not the scope: WiFi, TCP port, LED brightness, keep-alive, active profile | default, user-set | Settings record |
@@ -159,7 +169,7 @@ The owner set or accepted every band.
 | **Device status** | What the LED and web page show (F9) | booting, AP up, client connected, fault | Status service |
 | **Settings change** | Notice that the configuration changed: the active profile or any saved device setting. Every client session drops on it (owner: one rule for every change, simple and safe); counts are kept, so SkySafari reconnects with its alignment intact. The LED, WiFi and keep-alive re-read their settings. Phase 2 may add other notice kinds | profile switched, device setting saved | Settings store (E02), RAM |
 | **Hardware facts** | Pin assignments (ADR 0002), PIO programs, clocks (D8) | — | One source file per kind |
-| **Accessory port** | One of the three USB-C ports (F12): A is TTL serial (UART), B and C are USB host ports through the RP2040 bridge (ADR 0008). Each has switched 5 V, CC detect and a fault flag | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps all three unpowered unless a later phase enables them |
+| **Accessory port** | One of the two USB-C ports (F12), both TTL serial: A "HANDSET" on UART0, B "GOTO" on a PIO UART (ADR 0011). Each has switched 5 V, CC detect and a fault flag. The Pi bay is the third accessory: UART1, switched 5 V, shutdown and running lines | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps both ports and the bay unpowered unless a later phase enables them |
 | **Handset** *(Phase 2)* | Optional smart controller with its own MCU, on a port or over WiFi | — | Handset protocol (to be specified) |
 | **Time and site** *(Phase 1.5)* | UTC time, latitude, longitude, elevation, with the source that set it (F13) | unknown, set | Time and site service, RAM; last site in the settings record |
 | **Alignment point** *(Phase 1.5)* | One sync: encoder counts plus the true sky position | added, flagged, deleted | Alignment model, RAM; structural terms per telescope profile |
@@ -172,7 +182,7 @@ The owner set or accepted every band.
 | USB host (laptop) | BBox, debug console and firmware flashing over USB | Any BBox app / developer |
 | Phone browser | Web UI (E02) | User's browser |
 | Carrier board track | Pinout (ADR 0002), keep-alive load, power stage, accessory ports | Owner, `hardware/` |
-| eFinder *(Phase 3)* | LX200 over a USB host port, ≈ 1 A at 5 V | eFinder Lite mk2 project (answer its Nexus probe, or a Trunnion mode) |
+| eFinder *(Phase 3)* | LX200 over the Pi bay's UART, ≈ 1 A at 5 V; an external eFinder over WiFi TCP 4060 | eFinder Lite mk2 project (answer its Nexus probe, or a Trunnion mode) |
 | Handsets *(Phase 2)* | Handset protocol over an accessory port or WiFi | This project, or third parties |
 | Bench harness | Flash/reset, simulated encoder edges, BBox queries, scope readings | This initiative, `tools/` |
 | CYW43 driver and TCP/IP stack | WiFi, DHCP, sockets | `soypat/cyw43439`, `soypat/seqs` |
@@ -206,7 +216,7 @@ flowchart LR
 | CAP-1 | **Encoder counting:** PIO quadrature decode into the position snapshot | E01 | OKR-1 |
 | CAP-2 | **BBox service:** BBox/Tangent over TCP and USB CDC | E01 (MVP), E03 (multi-client hardening) | OKR-1, OKR-4 |
 | CAP-3 | **WiFi access point:** AP, DHCP, fixed IP | E01 | OKR-2, OKR-4 |
-| CAP-4 | **Persistent settings and telescope profiles:** dual-slot store, 4 profiles, device settings | E02 | OKR-1 |
+| CAP-4 | **Persistent settings and telescope profiles:** ring-of-slots store, 4 profiles, device settings | E02 | OKR-1 |
 | CAP-5 | **Field resilience:** reconnect, watchdog, status LED, power bank keep-alive | E03 | OKR-3, OKR-5 |
 | CAP-6 | **Phone web UI:** status, live counts, settings, profile selection | E02 | OKR-1, OKR-3 |
 | CAP-7 | **Bench harness:** automated hardware-in-the-loop tests (INV-1) | E01 (core), every epic extends | all |
@@ -248,13 +258,17 @@ Saved for this epic:
 - Bench instruments on hand: FeelTech FY6600-30M 2-channel USB signal generator (quadrature,
   edge-rate sweeps, noise) and Rigol DS1104Z USB/network scope (latency, boot time, PWM, keep-alive
   pulses).
+- Filesystem library for user files (D15, F21): build `soypat/lfs` (lead) and, if it fails,
+  `tinyfs` on the RP2350; measure heap allocations after mount, the interrupts-off stall per 4 KB
+  erase, and recovery after a power cut mid-write. Results go in `docs/spike-d1.md`. Adding the
+  library needs the owner's OK. No user-file feature ships in Phase 1.
 
 ### E02: Profiles, settings and phone web UI
 
-Owns CAP-4, CAP-6. Telescope profiles (counts per rev, direction), device settings, a dual-slot
-store with schema version and CRC, and the phone web page that shows status and live counts and
-edits them. Settings and the page that edits them ship together (E04 merged in by the owner). The
-WiFi reset button (F18) ships here too, since it resets settings this epic owns.
+Owns CAP-4, CAP-6. Telescope profiles (counts per rev, direction), device settings, a ring-of-slots
+store with schema version, CRC and a sequence number, and the phone web page that shows status and
+live counts and edits them. Settings and the page that edits them ship together (E04 merged in by
+the owner). The WiFi reset button (F18) ships here too, since it resets settings this epic owns.
 Done when: a phone browser and the USB console each switch between two profiles, and the settings
 survive 20 power cycles and a USB flash of a larger firmware image. Moves OKR-1, OKR-3. Needs E01's
 position snapshot and USB console.
@@ -270,6 +284,8 @@ Saved for this epic:
 - Settings survive USB flashing: fixed address at the end of flash, not TinyGo's default data area
   directly after the image (a larger image would overwrite it). The user never has to download and
   re-upload settings.
+- Flash wear (N11): a host test replays the heavy-use profile against a fake flash that counts
+  erases per sector; saves happen only on an observer change, with a minimum gap between them.
 
 ### E03: Field robustness
 
@@ -287,8 +303,8 @@ Saved for this epic:
   SkySafari's alignment survives.
 - Accessory port bring-up test (owner): on the carrier board, the bench harness powers each
   port, checks the fault flag and attach detection (CC), and loops the serial TX back to RX:
-  directly on port A, and through a minimal bridge image and a looped USB serial adapter on
-  ports B and C (ADR 0008).
+  on ports A and B with a looped cable, and on the Pi bay's UART with a loopback jumper on the
+  header (ADR 0011). The bay test also checks the shutdown and running lines.
   Needs a carrier board from the hardware track; runs on the bench, not in the field.
 - Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off;
   the device must signal or load USB so the bank stays on and keeps delivering power.
@@ -302,7 +318,7 @@ Saved for this epic:
 | OQ-3 | **Station mode phase (D9):** Phase 1.5 or 2 | Owner | Phase 1 ship |
 | OQ-4 | **Counts per rev (D2):** measure 10,000 vs 40,000 on the reference scope | Owner | Before E01 bench test |
 | OQ-5 | **TinyGo spike (D1):** if an E01 spike gate (ADR 0001) fails and its fix inside TinyGo, `cyw43439` or `seqs` takes more than a week (owner), switch to the Pico SDK in C (owner; MicroPython ruled out by its garbage collector). The Pico 2 W hardware is not in question | E01 | End of E01 spike |
-| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, three USB-C accessory ports (all fitted since PRD v0.7; B and C USB host since v0.8), WiFi reset button, no GPS on the core | Owner | Resolved |
+| OQ-6 | **Long-term hardware UI/UX: resolved** by the hardware interaction spec: modular optional handsets, two TTL USB-C accessory ports and a Pi bay (ADR 0011, PRD v0.14; B and C were USB host in v0.8), WiFi reset button, no GPS on the core | Owner | Resolved |
 | OQ-7 | **SkySafari alignment bench checks:** does SkySafari add its own local offset on top of a sync; what rule starts a new alignment; does its Alpaca connection send time and site like LX200 | Owner, at the bench | Before Phase 1.5 alignment work |
 | OQ-8 | **Decided — N6 split:** N6 covers the core's own draw; accessory power (eFinder ≈ 1 A) is counted separately; OKR-5 runtime is measured with no accessories | Owner | Decided |
 
