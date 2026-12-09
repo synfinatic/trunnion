@@ -33,6 +33,8 @@
   B becomes "GOTO", a TTL serial port like port A, on a PIO2 UART (GP5/GP6) with CC on GP7. A
   Raspberry Pi Zero 2 W bay takes UART1 (GP8/GP9), its 5 V enable (GP11), a shutdown request
   (GP17) and a running line (GP28). Rules 5–8 change and rule 10 is new; still no spare GPIO.
+- Revised 2026-12-08 (carrier design v1.2, open question 26): GP17's series resistor is 100 Ω,
+  not 1 kΩ, because the Pi's GPIO3 has a fixed 1.8 kΩ pull-up. No pin moved.
 
 ## Context
 
@@ -139,7 +141,7 @@ firmware through the same port interface. The core has no GPS.
 | GP14 | 19 | Port B fault | antenna end: slow signal, route inward |
 | GP15 | 20 | WiFi reset button | antenna end; pull-up, active low |
 | GP16 | 21 | Status LED | antenna end; PWM (F9) |
-| GP17 | 22 | Pi shutdown request | antenna end: slow signal, route inward. To the Pi's GPIO3 (header pin 5, `gpio-shutdown` overlay, active low) through 1 kΩ; open drain only: driven low or left an input, never driven high (rule 10) |
+| GP17 | 22 | Pi shutdown request | antenna end: slow signal, route inward. To the Pi's GPIO3 (header pin 5, `gpio-shutdown` overlay, active low) through 100 Ω, not 1 kΩ: the Pi's fixed 1.8 kΩ pull-up on GPIO3 would hold a 1 kΩ path at about 1.2 V, too high to read low; open drain only: driven low or left an input, never driven high (rule 10) |
 | GP18 / GP19 | 24 / 25 | Azimuth encoder A / B | PIO1, consecutive pair (F1); GP18 is at the keep-out edge, route inward |
 | GP20 / GP21 | 26 / 27 | Altitude encoder A / B | PIO1, consecutive pair (F1) |
 | GP22 | 29 | Power-bank keep-alive MOSFET | near the 5 V input (F15) |
@@ -196,9 +198,10 @@ Carrier board rules that come with this pinout:
     outside the antenna keep-out, with the Pi's micro-USB OTG port toward the enclosure wall.
     The core feeds header pins 2 and 4 from the bay's load switch and grounds every ground pin.
     The Pi's 3.3 V pins (1, 17) stay unconnected: the two 3.3 V rails are never joined. No core
-    pin may drive high into an unpowered Pi: the four Pi lines have 1 kΩ series resistors, GP8
-    stays an input until the Pi's 5 V is on, and GP17 is open drain, using the Pi's own pull-up
-    on GPIO3. The firmware asks the Pi to shut down, waits for GP28 to fall (or a timeout), and
+    pin may drive high into an unpowered Pi: GP8, GP9 and GP28 have 1 kΩ series resistors, GP8
+    stays an input until the Pi's 5 V is on, and GP17 is open drain through 100 Ω, using the
+    Pi's own 1.8 kΩ pull-up on GPIO3 (1 kΩ there would leave GPIO3 at about 1.2 V when pulled
+    low). The firmware asks the Pi to shut down, waits for GP28 to fall (or a timeout), and
     only then turns the bay's 5 V off.
 
 ## Consequences

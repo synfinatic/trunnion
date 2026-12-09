@@ -633,10 +633,10 @@ on D−. 330 Ω on both meets rule 6's 220 Ω minimum for GOTO, so the instances
 | U21 | FAULT | `PI_FLT`: 10 kΩ to `+3V3`; fault-LED diode | No GPIO (ADR 0002 consequences); firmware sees a Pi that never raises GP28 |
 | U21 | ILIM | 20.0 kΩ 1 % | 1.20–1.375 A |
 
-GP17's series resistor is 100 Ω, not the 1 kΩ that ADR 0002 rule 10 gives all four lines. The
-Pi has a fixed 1.8 kΩ pull-up on GPIO3 [ASSUMPTION: from Raspberry Pi's GPIO documentation;
-check for the Zero 2 W], so 1 kΩ would leave GPIO3 at about 1.2 V with GP17 low, above the Pi's
-input-low limit. 100 Ω gives about 0.17 V and 1.7 mA (open question 26). The header is inside
+GP17's series resistor is 100 Ω, not 1 kΩ (ADR 0002 rule 10). The Pi has a fixed 1.8 kΩ
+pull-up on GPIO3 (Raspberry Pi's GPIO documentation; R23/R24 on the Zero 2 W schematic), so
+1 kΩ would leave GPIO3 at about 1.2 V with GP17 low, above the Pi's input-low limit. 100 Ω gives
+about 0.17 V and 1.7 mA (open question 26). The header is inside
 the box, so the Pi lines get no ESD array. The firmware asks the Pi to shut down, waits for GP28
 to fall (or a timeout), and only then drives GP11 low.
 
@@ -878,5 +878,5 @@ several power banks with and without PD.
 | 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged); also the ISET table step for ~2 A and whether a 9 V PDO below ISET is refused | Schematic author, Hynetek | Before the schematic |
 | 24 | **Closed (owner, 2026-12-08):** ADR 0009 decision 8 now says the HUSB238's D± pins are left unconnected; ADRs 0009/0010 name the TVS1800 in place of the SMBJ18A; ADR 0007 gives the $3.07 Economic PCBA fee | — | — |
 | 25 | ADR 0007 task: count the Extended types from the full BOM (about 23 here after ADR 0011, estimate), look for Basic or Preferred Extended substitutes (none of the new parts is Preferred on 2026-12-08), and report loading fees at 5 and 15 boards | Schematic author / owner | Before layout |
-| 26 | GP17's series resistor: the Pi's fixed 1.8 kΩ pull-up on GPIO3 needs 100 Ω, not ADR 0002 rule 10's 1 kΩ. Confirm the pull-up on the Zero 2 W, then amend ADR 0002's pin table and rule 10 | Owner / schematic author | Before the schematic |
+| 26 | **Closed (2026-12-08):** GP17's series resistor is 100 Ω because of the Pi's fixed 1.8 kΩ GPIO3 pull-up (Raspberry Pi docs; R23/R24 on the Zero 2 W schematic). ADR 0002's pin table and rule 10 amended | — | — |
 | 27 | Pi bay socket: a 2×20 female part tall enough for the Pi to clear the parts beneath it, and whether LCSC stocks it or the builder buys it; the enclosure's camera-cable opening | Schematic author / owner | Before layout |
