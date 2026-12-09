@@ -10,6 +10,8 @@
   cheaper part.
 - Revised 2026-12-08 with the carrier design v1.1 (owner): the barrel TVS is a TI TVS1800
   (≤ 23.4 V clamp at 27 °C) in place of the SMBJ18A, so the INA226's margin grows.
+- Revised 2026-12-08 for ADR 0011: the RP2040 bridge and port C are gone. GP28 is now the Pi
+  bay's running input, and the closed bridge-ADC option below has nothing left to reopen.
 
 ## Context
 
@@ -38,8 +40,9 @@ Options considered:
    and the rail stays unmeasured.
 2. **The RP2350's ADC through dividers.** No new parts, but rejected:
    - No free ADC pin. GP26/GP27 carry the POWER port's hub link (ADR 0009 decision 8), GP28 is
-     port C's fault input, and GP29 (VSYS/3 on the Pico 2 W) is the clock pin of the CYW43
-     driver's PIO bus (`soypat/cyw43439` v0.2.0, `bus_pico_pio.go`), which has no VSYS support.
+     the Pi bay's running input (ADR 0011), and GP29 (VSYS/3 on the Pico 2 W) is the clock pin
+     of the CYW43 driver's PIO bus (`soypat/cyw43439` v0.2.0, `bus_pico_pio.go`), which has no
+     VSYS support.
    - Its accuracy is not published. The RP2350 datasheet gives ENOB 9–9.5 bits (Table 1685) but
      leaves INL and DNL as "Details to follow" (section 12.4.5). The Pico board's reference is
      its 3.3 V switching regulator through 201 Ω, which Raspberry Pi calls "not great", with an
@@ -134,3 +137,4 @@ would need its own datasheet check; not chosen.
     cents a board, not worth a datasheet error budget, bridge C code, a new link frame and a
     reading that depends on the bridge.
   Reopen if ADR 0007's Extended-part count adds a Basic or fee-free precision reference.
+  Moot since ADR 0011 removed the bridge (2026-12-08).

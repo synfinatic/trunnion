@@ -86,10 +86,15 @@ recorded (see Results).
 5. **Coexistence (F1, N1, INV-2).** PIO counters and the CYW43 driver (PIO0 plus
    DMA) loaded together. Zero lost counts at 1 MHz edges while gate 3's load runs.
 6. **Flash with the radio and UART up (F8, F12, F16).** Save settings 100 times
-   while 2 clients are connected and UART1 runs at 1 Mbaud with RTS on GP11
-   through ADR 0008's adapter, fed by a second Pico standing in for the RP2040
-   bridge.
-   - No crash, no radio fault, no dropped client, no lost UART byte.
+   while 2 clients are connected, UART1 runs at 115200 with its 32-byte FIFO on
+   (TinyGo leaves it off; ADR 0008 gives the register steps), fed by a USB
+   serial adapter standing in for the Pi bay, and port B's PIO UART runs at
+   9600 (ADR 0011).
+   - No crash, no radio fault, no dropped client.
+   - Count lost UART bytes per save. These links have no flow control (no spare
+     pin, ADR 0002), so a sector erase that stalls the core longer than a full
+     FIFO lasts (about 2.8 ms at 115200) can lose bytes. Record the result here;
+     if bytes are lost, the eFinder and GoTo links must recover by LX200 retry.
    - Scope a GPIO toggled around each save; log the longest interrupt-off window.
    - A power cut during a write leaves a valid slot.
    - If gate 9 adopts `cores`, rerun this gate under `cores`.
