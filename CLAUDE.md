@@ -84,8 +84,8 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
   USB only; there is no OTA (F17).
 - **Flash wear.** The Pico is soldered, so worn flash ends the board (N11). Save
   settings only on an observer change, never from runtime state (position, syncs).
-  User files go in the littlefs region (F21), never written while a pointing
-  client is connected.
+  User files go in the reserved user-file region (F21), never written while a
+  pointing client is connected.
 - **One place for hardware facts.** Pin assignments, PIO programs and clock setup
   each live in a single file. No pin numbers in logic code.
 - **Logging.** Leveled, over USB CDC, compiled out of release builds. Never log from
