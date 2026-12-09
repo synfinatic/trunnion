@@ -111,7 +111,8 @@ The owner set or accepted every band.
 - eFinder over LX200 on the Pi bay's UART: a Pi Zero 2 W, radio off, with a USB camera (Phase 3,
   ADR 0011). An external eFinder Lite mk2 connects over WiFi.
 - User files (Phase 2, F21): observing lists, comets and custom objects uploaded from the web page
-  into the reserved flash region; the library is chosen in the E01 spike (D15).
+  into the reserved flash region; a requirements spike at Phase 2 start sets the storage design
+  and library (D15).
 - Carrier board and enclosure: a separate hardware track under `hardware/`. Can start now that the
   pinout is chosen (ADR 0002), after the datasheet check. Goal: no board respin for later phases.
 
@@ -258,10 +259,6 @@ Saved for this epic:
 - Bench instruments on hand: FeelTech FY6600-30M 2-channel USB signal generator (quadrature,
   edge-rate sweeps, noise) and Rigol DS1104Z USB/network scope (latency, boot time, PWM, keep-alive
   pulses).
-- Filesystem library for user files (D15, F21): build `soypat/lfs` (lead) and, if it fails,
-  `tinyfs` on the RP2350; measure heap allocations after mount, the interrupts-off stall per 4 KB
-  erase, and recovery after a power cut mid-write. Results go in `docs/spike-d1.md`. Adding the
-  library needs the owner's OK. No user-file feature ships in Phase 1.
 
 ### E02: Profiles, settings and phone web UI
 
