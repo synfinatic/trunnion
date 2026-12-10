@@ -5,7 +5,7 @@ Dec 9, 2026 · @Aaron · Status: Draft v0.16
 **Changes in v0.16.** The power tests need three ordinary USB sources, not several banks (owner,
 ADR 0009): a USB-C PD bank or charger of 20 W or more, a plain 5 V source without PD, and a Mac.
 The manual recommends a PD bank of 20 W or more and names the one tested. Updates N7's test, D12's
-next step and two risks.
+next step and two risks. The hardware table names the supported encoders (ADR 0006).
 
 **Changes in v0.15.** User files live in the Pico 2 W's own flash, with no SD card or flash chip
 (owner). Observers upload observing lists, comet orbital elements and custom objects from the web
@@ -325,7 +325,7 @@ around a bare RP2350, so the RF section stays pre-certified.
 | Block | Choice | Rationale |
 | --- | --- | --- |
 | MCU + radio | Raspberry Pi Pico 2 W: RP2350, CYW43439 (2.4 GHz 802.11n, Bluetooth 5.2), 4 MB flash, $7 list | 12 PIO state machines for counting; hardware FPU helps Phase 2 trig in a C build; TinyGo 0.45.0 does not use it (ADR 0001); $1 more than a Pico W |
-| Encoder inputs | 2× A/B quadrature (index unused), 5 V encoder supply | Matches typical DSC encoders; confirm part numbers on the scope |
+| Encoder inputs | 2× A/B quadrature (index unused), 5 V encoder supply | Matches typical DSC encoders. Supported: US Digital S2, and S6/H6 with S or D outputs (ADR 0006) |
 | Input protection | Series resistor (≈ 1 kΩ) + small RC per line, Schmitt input enabled | ESD and cable noise on 1–2 m runs; RC corner well above max edge rate |
 | 5 V on GPIO | Rely on RP2350's 5 V tolerance only with IOVDD powered; series resistors cover power-sequencing faults | Raspberry Pi rates RP2350 GPIO 5 V-tolerant as of the A4 stepping, only while the chip is powered |
 | Encoder connectors | Match the existing StarMaster harness: 8P8C modular jack, pinout TBD. A 6P4C phone-style plug fits an 8P8C jack, so label the jacks (ADR 0002) | No re-cabling the scope; measure before layout |

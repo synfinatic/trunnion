@@ -41,7 +41,8 @@ firmware.
 - A short on any output can't reset the core or stop the encoders (N10). The user sees the fault LED
   at once.
 - Five TPS2553 at about $0.20 each (JLCPCB, 2026-12-09).
-- The encoder limit's 234 mA minimum covers the encoders' 170 mA maximum (2 × 85 mA).
+- The encoder limit's 234 mA minimum covers the encoders' 184 mA maximum (2 × 88 mA,
+  plus 8 mA in the pull-ups).
 - The encoder, I2C and Pi bay faults have no GPIO, so firmware can't report which output tripped.
   The fault LED plus the port flags narrow it down; a Pi bay that trips also never raises its
   running line (ADR 0002, GP28). The pinout has no spare pins.

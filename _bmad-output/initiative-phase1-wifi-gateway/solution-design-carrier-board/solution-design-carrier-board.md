@@ -1,7 +1,7 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.2
+version: 1.2.3
 status: final
 created: "2026-12-06"
 updated: "2026-12-09"
@@ -27,6 +27,8 @@ sources:
   - "TI TVS1800 datasheet, SLVSED4A"
   - "TI TVS2200 datasheet, SLVSED5C (runner-up check)"
   - "Vishay SMBJ series datasheet, doc 88392"
+  - "US Digital S2, S6, H6, EM1 and EM2 product pages"
+  - "Broadcom HEDS-9040/9140 datasheet, AV02-1132EN"
   - "Hynetek HUSB238 datasheet Rev 2.0 and Rev 2.5; HUSB238 register description Rev 1.1"
   - "Diodes AP33772S datasheet, DS46176"
   - "Raspberry Pi Pico 2 W datasheet, Release 3"
@@ -108,6 +110,14 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.3** (encoder signal margin, owner 2026-12-09):
+
+| Item | v1.2.2 | v1.2.3 | Reason |
+| --- | --- | --- | --- |
+| Encoder pull-ups (×4) | 10 kΩ | 2.7 kΩ, 0805 | US Digital guarantees a high of only 2.0 V at full load, about the buffer's highest threshold. A stiffer pull-up adds margin |
+| Encoder 5 V at J2 | No capacitor listed | 22 µF + 100 nF | The encoders want under 100 mV of ripple, and in a flat cable +5 V is the shield between A and B |
+| Supported encoders | S2 | S2, and S6/H6 with S or D outputs | Owner (ADR 0006) |
 
 **What changed in v1.2.2** (review of v1.2.1, owner 2026-12-09):
 
@@ -377,7 +387,7 @@ eFinder 1.0 A, GoTo logic 0.2 A). This table shows where those currents flow on 
 | Load | Rail | Board limit | Normal worst case |
 | --- | --- | --- | --- |
 | Pico 2 W + radio | `+5V_CORE` | none | ~150 mA in TX bursts [ASSUMPTION: E01 measures it] |
-| Encoders (2 × 85 mA max, owner) | `+5V_CORE` | TPS2553, 234–303 mA | 170 mA |
+| Encoders (2 × 88 mA max, S6/H6 D option; S2 is 85 mA) and their pull-ups (8 mA) | `+5V_CORE` | TPS2553, 234–303 mA | 184 mA |
 | I2C device | `+3V3` | TPS2553, 116–158 mA at 3.3 V | ~100 mA at 5 V |
 | HUSB238, INA226 ×2, I2C pull-ups | `VBUS_PWR`, `+3V3` | none | ~2 mA [ASSUMPTION: HUSB238 supply current from its datasheet] |
 | Keep-alive pulse | `+5V_RAIL` | resistors: 100 / 200 mA | 200 mA, only while POWER is attached |
@@ -456,6 +466,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | Port series resistors (×4) | 330 Ω, 0805, on both ports | 220 Ω | Meets ADR 0002 rule 6's 220 Ω minimum on GOTO: a ±12 V RS-232 line puts under 35 mA into the clamp. One value on both ports keeps the two sheet instances identical. 0805 as for the encoders | Basic | JLC |
 | Pi bay series resistors | 1 kΩ ×3 (GP8, GP9, GP28), 100 Ω ×1 (GP17), 0402 | — | ADR 0002 rule 10: limit current into an unpowered Pi. GP17 is 100 Ω because of the Pi's own GPIO3 pull-up (net list, open question 26) | Basic | JLC |
 | Encoder series resistor (×4) | 220 Ω, 0805 | 100 Ω | Limits current into the ESD array from a stray RS-232 cable (±12 V → under 40 mA) and from ESD. 0805 so a strike can't arc across it | Basic | JLC |
+| Encoder pull-up (×4) | 2.7 kΩ ±1 %, 0805 | 2.2 kΩ | Broadcom requires this value on its HEDS-9040/9140 modules, the family US Digital's EM1 replaces; US Digital gives no value for the EM2. ≤ 2.1 mA into an output rated 5 mA. 0805 because a stray −12 V RS-232 line puts about 107 mW in it, over an 0603's 100 mW | C17530, **Basic** | JLC |
 | Encoder buffer (×2) | Nexperia 74LVC2G17GW, SOT-363 | TI SN74LVC2G17DBVR (clone Ioff unverified) | Inputs tolerate 5.5 V even unpowered | C80500, ~$0.05 | JLC |
 | Encoder connector | RJ-45 8P8C through-hole, no magnetics | — | Owner. Nexus pinout | C2683357 or C7205133, unverified | builder |
 | Keep-alive FET | AO3400A, SOT-23 | DMG3404L | Logic-level gate. Basic part | C20917, **Basic** | JLC |
@@ -475,7 +486,7 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 | Output | R_ILIM (1 %) | Limit, min–max |
 | --- | --- | --- |
 | Ports A/B, Pi bay | 20.0 kΩ | 1.20–1.375 A (datasheet table) |
-| Encoder 5 V | 100 kΩ | ≈ 234–303 mA; load ≤ 170 mA |
+| Encoder 5 V | 100 kΩ | ≈ 234–303 mA; load ≤ 184 mA |
 | I2C 3.3 V | 200 kΩ (range 15–232 kΩ) | ≈ 116–158 mA |
 
 **Power path** (worst case from guaranteed figures and 1 % resistors):
@@ -520,8 +531,9 @@ These are computed from the TPS54302 datasheet while drawing the schematic, then
 sheet: the buck feedback divider for 5.15 V, the inductor, and the input and output capacitors.
 
 The encoder input filter is 1 kΩ in series and 47 pF to GND at the buffer: τ = 47 ns, corner
-≈ 3.4 MHz, above N2's 1 MHz. The pull-ups are 10 kΩ to `+5V_ENC`, so open-collector encoders
-work and an unplugged jack reads idle high.
+≈ 3.4 MHz, above N2's 1 MHz. The pull-ups are 2.7 kΩ to `+5V_ENC`. They lift the high
+level of the encoders' 5 V TTL outputs, let open-collector encoders work, and make an unplugged
+jack read idle high.
 
 Each line also has 220 Ω in series between the pull-up node and the ESD array (ADR 0002 rule 9).
 The pull-up sits on the jack side, so the resistor forms no divider with it. Only the clamp's few
@@ -617,7 +629,7 @@ symbol is drawn [ASSUMPTION: EN/UVLO tied to IN for always-on].
 
 | J2 pin | Raw net | Path | Buffered net | GPIO |
 | --- | --- | --- | --- | --- |
-| 1 | `AZ_B_RAW` | 10 kΩ to `+5V_ENC`, 220 Ω, SRV05-4, 1 kΩ, 47 pF, U5 B | `AZ_B` | **GP19** (pin 25) |
+| 1 | `AZ_B_RAW` | 2.7 kΩ to `+5V_ENC`, 220 Ω, SRV05-4, 1 kΩ, 47 pF, U5 B | `AZ_B` | **GP19** (pin 25) |
 | 2 | `+5V_ENC` | — | — | — |
 | 3 | `AZ_A_RAW` | same, U5 A | `AZ_A` | **GP18** (pin 24) |
 | 4 | `GND` | — | — | — |
@@ -628,6 +640,7 @@ symbol is drawn [ASSUMPTION: EN/UVLO tied to IN for always-on].
 
 - **U4 TPS2553 (encoder supply):** IN `+5V_CORE`, OUT `+5V_ENC`, EN tied to `+5V_CORE`, ILIM
   100 kΩ, FAULT `FLT_ENC` to the fault-LED diode only (no GPIO).
+- **`+5V_ENC`:** 22 µF + 100 nF, placed at J2 pins 2 and 6.
 - **U5, U6 74LVC2G17:** VCC `+3V3` with 100 nF.
 - **U7 SRV05-4:** the four raw lines, with its rail pin on `+5V_ENC`.
 
@@ -840,7 +853,7 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | Check | Requirement | Method | Pass |
 | --- | --- | --- | --- |
 | Count integrity through the buffer and RC with the real harness | N1, INV-2 | 1,000 rotations per axis from the encoder simulator through the RJ-45 and the StarMaster cable | 0 lost counts |
-| Encoder signal levels | N1, ADR 0006 | One S2 encoder on the real cable; scope the buffer inputs | High ≥ 2.5 V, low ≤ 0.6 V |
+| Encoder signal levels | N1, ADR 0006 | Two S2 encoders on 2 m of flat 4-conductor cable, WiFi active; scope the buffer inputs, and +5 V to ground at the encoder end | High ≥ 2.5 V, low ≤ 0.6 V at the buffers; +5 V ≥ 4.5 V with under 100 mV p-p ripple at the encoder |
 | Edge rate through the input filter | N2 | FY6600 quadrature sweep into J2, push-pull 5 V | Counts exact at ≥ 1 MHz per channel |
 | Stray RS-232 cable in the encoder jack | ADR 0002 rule 9 | Plug a 6P4C cable from a MAX3232-class driver into J2 for 10 min | No damage; counts work after unplugging; the encoder 5 V rail stays below 5.5 V |
 | Encoder 5 V short | N10, ADR 0005 | Short `+5V_ENC` while counting | No reset; fault LED within ~11 ms; counts resume |
@@ -895,7 +908,7 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | 5 | Resolved (PRD v0.7; port C since removed by ADR 0011): no part differs between sheet instances | — | — |
 | 6 | Check the TP6 series resistor and the TP pad positions against the Pico 2 W schematic and Fig. 5; pick the plated-hole size | Schematic author | Before layout |
 | 7 | Board size and mounting holes come from the enclosure, which will be 3D printed and isn't designed yet (owner, 2026-12-09) | Owner | Before layout |
-| 8 | **Closed (2026-12-09):** the encoders are US Digital S2-10000-250-IE-N-D. At 10,000 CPR their outputs drive both ways (±5 mA, 50 ns rise and fall; US Digital S2 and EM2 pages), so the open-collector edge limit doesn't apply. The 10 kΩ pull-ups stay: the guaranteed high level is only 2.0 V at −5 mA (3.5 V typical unloaded), about the buffer's highest switching threshold, and here the pull-up lifts the line instead of loading it. Bench check added | — | — |
+| 8 | **Closed (2026-12-09):** the encoders are US Digital S2-10000-250-IE-N-D. At 10,000 CPR their outputs drive both ways (±5 mA, 50 ns rise and fall; US Digital S2 and EM2 pages), so the open-collector edge limit doesn't apply. The pull-ups stay, at 2.7 kΩ since v1.2.3: the guaranteed high level is only 2.0 V at −5 mA (3.5 V typical unloaded), about the buffer's highest switching threshold, and here the pull-up lifts the line instead of loading it. Bench check added | — | — |
 | 9 | **Settled (ADR 0009 decision 5):** keep-alive pulses only while POWER is attached, never on a laptop | — | — |
 | 10 | Phase 2 hooks, not built: a "dew mode" that uses the keep-alive resistors as a heater; conformal coating for dew | Owner | Phase 2 |
 | 11 | Review the buck inductor value (6.8–10 µH assumed, not 4.7 µH) against the TPS54302 datasheet design steps: ripple at 16 V in, Isat ≥ 3 A plus ripple | Schematic author | Before layout |
