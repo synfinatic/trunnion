@@ -15,6 +15,9 @@
 - Revised 2026-12-08 with the carrier design v1.1 (owner): the barrel TVS is a TI TVS1800 (the
   SMBJ18A's 29.2 V clamp exceeds the TPS2121's 24 V), and decision 8 now says how the HUSB238
   is kept off D+/D−.
+- Revised 2026-12-09 (owner): the trigger's current setting is 2 A, so POWER has two outcomes, 9 V
+  or 5 V, and firmware never changes the choice. The manual recommends a PD bank of 20 W or more,
+  and the bench checks need three ordinary sources.
 
 ## Context
 
@@ -89,6 +92,13 @@ powers the board when nothing else does.
    expansion header's bus) and reports the negotiated PD contract or, without PD, the Type-C
    current the source advertises (check both in the datasheet at layout). Its I2C address must
    not clash with the sensors planned for the header.
+   - **Two outcomes.** The resistors ask for 9 V at 2 A. A source that offers 9 V at 2 A or more
+     (normally any of 18 W or larger) gives 9 V. Anything else gives 5 V (decision 3), including
+     the few that offer 9 V at less than 2 A (HUSB238 Rev 2.0, "RDO determination").
+   - **Firmware only reads the result.** It could request a weaker 9 V offer over I2C, but that
+     helps few sources, the datasheet doesn't say what current is requested that way, and a source
+     that answers with a hard reset could reboot the box. Rejected (owner): simple and predictable
+     wins.
 2. **9 V path and source priority.** A priority power switch (TPS2121 class, the part the
    carrier design already uses on the 5 V rail) feeds the buck's input. Its first input is POWER
    VBUS; its second is the 12 V barrel after its reverse-polarity protection.
@@ -150,20 +160,23 @@ Source capacity used by the F19 warning rule:
 
 | What the core reads | Capacity on the 5 V rail |
 | --- | --- |
-| PD contract at 9 V (POWER feeds the buck, barrel or not) | min(3.0 A, 9 V × contract current × 0.85 ÷ 5.1 V) |
+| PD contract at 9 V (POWER feeds the buck, barrel or not) | 3.0 A (the trigger takes 9 V only at 2 A or more: 9 V × 2 A × 0.85 ÷ 5.1 V) |
+| PD contract at 5 V (no 9 V offer at 2 A or more) | min(3.0 A, the listed 5 V current) |
 | No PD, Type-C current 3 A | 3.0 A |
 | No PD, Type-C current 1.5 A | 1.5 A |
 | No PD, default USB power | Unknown: warn only when an eFinder is attached |
-| No PD contract, barrel present (barrel feeds the buck) | 3.0 A (the buck's rating) |
+| No 9 V PD contract, barrel present (barrel feeds the buck) | 3.0 A (the buck's rating) |
 | Only USB/DATA (a laptop) | Unknown: warn only when an eFinder is attached |
 
 Since ADR 0010 the firmware knows the barrel is present from an INA226's reading of
 `VIN_BARREL`. With POWER detached and no barrel reading it still assumes 3 A, as ADR 0003 did
 when there was no voltage on CC. With both connected, the priority switch makes the source
-known: a 9 V PD contract means POWER feeds the buck; no contract with a barrel reading means the
-barrel does, whatever 5 V a bank on POWER adds. A second INA226 reads the 5 V rail itself
-(ADR 0010), so a sustained sag below about 4.8 V warns whatever the table says.
-The rule is plain Go with table-driven tests (`internal/power`).
+known: a 9 V PD contract means POWER feeds the buck; anything else with a barrel reading means the
+barrel does, whatever 5 V a bank on POWER adds. So with the barrel present, its row applies
+instead of the 5 V contract and Type-C rows. The 5 V contract row uses the listed current because
+the trigger may request less than the source offers (its setting is 2 A). A second INA226 reads
+the 5 V rail itself (ADR 0010), so a sustained sag below about 4.8 V warns whatever the table
+says. The rule is plain Go with table-driven tests (`internal/power`).
 
 Estimated added cost (small quantity, not quoted): USB-C socket ~$0.15–0.30, PD trigger
 ~$0.40–0.70, OVP load switch ~$0.20–0.40, priority power switch ~$0.80–1.20, one ideal diode
@@ -178,6 +191,9 @@ inside the N9 margin (*estimate*). Check JLCPCB stock for each part before layou
   worry from ADR 0003 goes away, and an eFinder runs from a bank.
 - With a bank that doesn't do PD, nothing is worse than ADR 0003. The core still rides through
   dips on the hold-up and warns.
+- The manual recommends a PD bank rated 20 W or more, above all with the Pi fitted. A bank that
+  offers only 5 V at 3 A has about the same power, but the rail is not regulated and sags to about
+  4.6 V at 2 A (ADR 0003). The F19 rail warning covers anyone who uses one.
 - The box has five USB-C openings: A "HANDSET", B "USB", C "USB", "POWER" and "USB/DATA".
   Plugging a bank into USB/DATA still works (option 1's behaviour), and plugging a laptop into
   POWER is harmless: it gives no data link, but does no damage. The labels and the manual have to
@@ -195,20 +211,18 @@ inside the N9 margin (*estimate*). Check JLCPCB stock for each part before layou
 - Normal running uses 3 of 12 PIO state machines; with the hub link, 5 (PIO2 transmit and
   receive).
 - Bench checks before layout:
-  - several common banks, with and without PD: which voltage they settle on, and whether they
-    stay on with the keep-alive on the 5 V rail;
-  - the over-voltage switch opens at 9 V and closes at 5 V, with no glitch on the rail when a bank
-    renegotiates;
-  - no current back into a bank or a laptop from the barrel or the buck;
-  - rail voltage at each port with 2 A of accessory load from a 9 V PD bank;
-  - a 5 V bank without PD alone on POWER, nothing on the barrel: the rail runs from the 5 V
-    fallback path (decision 3), the keep-alive keeps the bank on, and the datasheet says whether
-    the priority switch passes the 5 V to the buck or turns off with only its first input below
-    threshold (either is fine; record which). Check that the rail does not back-feed through the
-    unpowered buck into anything on its input node;
-  - the priority switch with a battery on the barrel: a 9 V PD bank takes over, a 5 V bank does
-    not, and unplugging the bank moves to the barrel with no core reset and no lost counts;
-  - on POWER, a charger that shorts D+ to D−, an Apple charger and a laptop: GP26 stays an input,
-    no false hub link, and no current beyond the series resistors' limit into GP26/GP27.
+  - Three sources are enough: a USB-C PD bank or charger of 20 W or more, a plain 5 V USB source
+    without PD, and a Mac. This doesn't prove every bank works; the manual names the one tested.
+  - **PD source on POWER:** the contract is 9 V; every port holds its voltage at 2 A of accessory
+    load; the over-voltage switch opens at 9 V with no glitch on the rail as the source is plugged
+    in and out; a bank stays on with the keep-alive.
+  - **PD source with a battery or bench supply on the barrel:** POWER takes over, and unplugging it
+    moves to the barrel with no core reset and no lost counts.
+  - **Plain 5 V source on POWER:** alone, it runs the rail through the fallback path (decision 3),
+    and the rail does not back-feed through the unpowered buck into anything on its input node.
+    With the barrel connected, the barrel keeps feeding the buck.
+  - **Mac:** it runs the box from USB/DATA. On POWER it does no harm.
+  - **All three:** no current back into the source from the barrel or the buck; on POWER, GP26
+    stays an input, with no false hub link.
 - Revisit if banks commonly refuse 9 V, if an accessory needs more than the 3 A buck gives, or if
   users mix up POWER and USB/DATA often enough to matter.

@@ -1,10 +1,10 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.0
+version: 1.2.1
 status: final
 created: "2026-12-06"
-updated: "2026-12-08"
+updated: "2026-12-09"
 parent: initiative-phase1-wifi-gateway
 sources:
   - "docs/PRD.md (v0.14)"
@@ -19,7 +19,7 @@ sources:
   - _bmad-output/initiative-phase1-wifi-gateway/prd-trunnion-phase1/prd-trunnion-phase1.md
   - hardware/README.md
   - CLAUDE.md
-  - "TI TPS2553 datasheet, SLVS841G"
+  - "TI TPS2552D/TPS2553D datasheet, SLVSDL7"
   - "TI TPS2121 datasheet, SLVSEA3F"
   - "TI TPS54302 datasheet, SLVSDG6C"
   - "TI LM73100 datasheet, SNOSDC0A"
@@ -30,9 +30,9 @@ sources:
   - "Hynetek HUSB238 datasheet Rev 2.0 and Rev 2.5; HUSB238 register description Rev 1.1"
   - "Diodes AP33772S datasheet, DS46176"
   - "Raspberry Pi Pico 2 W datasheet, Release 3"
-  - "AOS AO4407A datasheet (2024-04-17)"
+  - "AOS AO4407A datasheet, Rev 11.1 (2024)"
   - "JLCPCB PCB assembly price guide (updated 2026-10-22) and capabilities page"
-  - "JLCPCB parts API, queried 2026-12-07 and 2026-12-08"
+  - "JLCPCB parts API, queried 2026-12-07 to 2026-12-09"
 decisions:
   - docs/adr/0003-power-budget.md
   - docs/adr/0004-pico-castellated-mount.md
@@ -104,10 +104,28 @@ and the accessory ports. This design is complete enough to start the KiCad schem
 - **The encoders** plug into one RJ-45 with the Nexus DSC pinout. Each line has a pull-up, a
   220 Ω series resistor, ESD protection, a 1 kΩ + 47 pF filter and a 74LVC2G17 Schmitt buffer
   ([ADR 0006](../../../docs/adr/0006-encoder-interface-rj45-schmitt.md)).
-- **The keep-alive load** is two 50 Ω resistors behind one MOSFET on the 5 V rail. A shunt
+- **The keep-alive load** is two 50 Ω resistor groups behind one MOSFET on the 5 V rail. A shunt
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.1** (cost and stock review, owner 2026-12-09). No block, net or GPIO
+changes; only parts and values:
+
+| Part | v1.2 | v1.2.1 | Reason |
+| --- | --- | --- | --- |
+| Voltage sense U18, U19 | INA226AIDGST, pre-order | INA226AIDGSR, from stock | Same chip and package (ADR 0010) |
+| Current-limited switches ×5 | TPS2553DBVR | TPS2553DDBVR | Same pinout and limit equations, about $1.24 a board cheaper at 5 boards |
+| OVLO dividers (U16, U17) | 37.9 kΩ over 10 kΩ | 33 kΩ + 4.7 kΩ over 10 kΩ | 37.9 kΩ is not stocked |
+| Q2 gate network | 15 V zener + 100 kΩ | 100 kΩ over 10 kΩ divider | No zener. Needs a FET rated ±25 V on the gate |
+| Encoder / I2C current limits | 86.6 kΩ / 232 kΩ | 100 kΩ / 200 kΩ | Basic values |
+| PR1, ILM, VSET, ISET | Single E96/E192 values, ISET not yet chosen | Series pairs of Basic values | No loading fees |
+| Fault-LED diodes | BAT54AW ×3 | BAT54C ×5 | Preferred Extended: no loading fee |
+| Keep-alive resistors | 50 Ω 2512 ×2 | 300 Ω 1206 ×12, six in parallel per 50 Ω | Basic, and it spreads the heat |
+| 100 nF capacitors | one 50 V type | 16 V on the 3.3 V and 5 V rails, 50 V on the 9–16 V nets | Cheaper |
+
+The manual recommends a PD bank of 20 W or more, and the PD bench checks are cut to three ordinary
+sources (ADR 0009).
 
 **What changed in v1.2** (ADR 0011, PRD v0.14, owner 2026-12-08):
 
@@ -142,9 +160,12 @@ and the accessory ports. This design is complete enough to start the KiCad schem
 - The Pico can't be swapped without desoldering.
 - Builders need an iron and some care with the Pico's under-pads.
 - JLCPCB loading fees: $3.07 per Extended part type per order in Economic PCBA (price guide,
-  2026-10-22). About 23 types [ASSUMPTION: the exact count is ADR 0007's task] is about
-  $71 an order: about $14.10 a board at 5 boards, $4.70 at 15.
-- About $1.15 of load switches, about $2–3 of v1.0 power-input parts, and about $0.50–1 for the
+  2026-10-22). The v1.2.1 BOM has 15 such types among the parts JLCPCB places (24 before the
+  review): about $46 an order, $9.20 a board at 5 boards, $3.07 at 15.
+- Estimated cost of an assembled board with its builder-fit parts: about $25 at 5 boards and $16
+  at 15 (about $33 and $20 before the review), ±30 %. That includes an estimate for the bare PCB
+  but not the Pico, enclosure, shipping or duty.
+- About $1.00 of load switches, about $2–3 of v1.0 power-input parts, and about $0.50–1 for the
   Pi bay's header and passives [ASSUMPTION: prices not yet looked up]. Dropping the bridge
   (ADR 0011) saves about $4.05 a board and the second firmware image in C.
 - Nothing USB plugs into the core except a laptop on USB/DATA. The board and enclosure grow to
@@ -195,7 +216,7 @@ rests on guaranteed datasheet figures, not typical ones.
 - the ADR 0002 pinout and its board rules, as revised for ADRs 0009–0011;
 - the ADR 0003 power budget, as amended by ADR 0009 (PD power port, priority switch at the buck
   input, 5 V fallback, keep-alive on the rail, hub link on POWER's D±);
-- ADR 0010: two INA226AIDGST voltmeters on I2C0, one on the barrel, one on the 5 V rail;
+- ADR 0010: two INA226AIDGSR voltmeters on I2C0, one on the barrel, one on the 5 V rail;
 - two fitted TTL serial accessory ports (A "HANDSET", B "GOTO") and the Pi bay (ADR 0011, which
   replaces ADR 0008's bridge), plus POWER and USB/DATA: four USB-C openings;
 - no power switch;
@@ -224,13 +245,14 @@ rests on guaranteed datasheet figures, not typical ones.
 | Encoder jack and inputs | One RJ-45, Nexus pinout; 74LVC2G17 Schmitt buffer plus RC | ADR 0006 |
 | BOOTSEL | A second recessed button | this doc |
 | I2C header | Qwiic and 2.54 mm 1×4 footprints, unpopulated | this doc |
-| Keep-alive | Two 50 Ω 2512 resistors with a shunt jumper: 100 mA off, 200 mA on | this doc |
+| Keep-alive | Two 50 Ω loads (each six 300 Ω 1206 in parallel) with a shunt jumper: 100 mA off, 200 mA on | this doc |
 | Heat | The box runs warm from its own losses; no hot spots and no added heater in Phase 1 | this doc |
 | Accessory ports and eFinder | Ports A and B both TTL serial; a Pi Zero 2 W bay on UART1; no USB host and no port C (2026-12-08) | ADR 0011 (supersedes ADR 0008) |
 
 **Non-goals:** KiCad files (next step), enclosure CAD, a firmware PD power manager (the trigger
-asks for one fixed voltage), the D14 hub and its firmware, the Pi's software and the eFinder
-firmware (Phase 3), a battery-backed clock, GPS, a dew heater, and any Phase 2 handset hardware.
+asks for one fixed voltage, and firmware never changes it), the D14 hub and its
+firmware, the Pi's software and the eFinder firmware (Phase 3), a battery-backed clock, GPS, a
+dew heater, and any Phase 2 handset hardware.
 
 ## Block diagram and KiCad sheet split
 
@@ -337,8 +359,8 @@ the barrel INA226 (ADR 0009, ADR 0010).
 | --- | --- | --- | --- |
 | 9 V PD bank on POWER | POWER, 9 V | buck | pulses |
 | 9 V PD bank + barrel | POWER (wins above ~7 V); battery only watched | buck | pulses |
-| Bank without PD on POWER | POWER's 5 V passed through; buck in dropout | U16 fallback, buck adds little | pulses |
-| Bank without PD + barrel | barrel (POWER below threshold) | buck at 5.15 V; U16 reverse-biased | pulses (bank supplies ~0) |
+| 5 V on POWER: no PD, or no 9 V offer at 2 A | POWER's 5 V passed through; buck in dropout | U16 fallback, buck adds little | pulses |
+| 5 V on POWER + barrel | barrel (POWER below threshold) | buck at 5.15 V; U16 reverse-biased | pulses (bank supplies ~0) |
 | Barrel only | barrel | buck | off |
 | Laptop on USB/DATA only | nothing; `VIN_BUCK` back-fed through the buck's high-side body diode [ASSUMPTION: bench check] | U17 | off |
 | Laptop + any of the above | as above | buck (5.15 V beats the laptop's 5 V); U17 reverse-biased | as above |
@@ -349,8 +371,8 @@ eFinder 1.0 A, GoTo logic 0.2 A). This table shows where those currents flow on 
 | Load | Rail | Board limit | Normal worst case |
 | --- | --- | --- | --- |
 | Pico 2 W + radio | `+5V_CORE` | none | ~150 mA in TX bursts [ASSUMPTION: E01 measures it] |
-| Encoders (2 × 85 mA max, owner) | `+5V_CORE` | TPS2553, 272–347 mA | 170 mA |
-| I2C device | `+3V3` | TPS2553, 100–137 mA at 3.3 V | ~100 mA at 5 V |
+| Encoders (2 × 85 mA max, owner) | `+5V_CORE` | TPS2553, 234–303 mA | 170 mA |
+| I2C device | `+3V3` | TPS2553, 116–158 mA at 3.3 V | ~100 mA at 5 V |
 | HUSB238, INA226 ×2, I2C pull-ups | `VBUS_PWR`, `+3V3` | none | ~2 mA [ASSUMPTION: HUSB238 supply current from its datasheet] |
 | Keep-alive pulse | `+5V_RAIL` | resistors: 100 / 200 mA | 200 mA, only while POWER is attached |
 | Port A, B | `+5V_RAIL` | TPS2553, 1.20–1.375 A each | handset ~0.3 A, GoTo logic ~0.2 A |
@@ -366,8 +388,8 @@ On a laptop's USB 2.0 port (500 mA) the core peaks at about 320 mA (radio, encod
 keep-alive no longer runs on a laptop (F15), so v1.0's note about pulses lining up with WiFi
 bursts is closed.
 
-On the 3.3 V rail, the carrier's own loads reach about 145 mA (I2C at its limit, LEDs, buffers,
-pull-ups, two INA226s). That's about half of the 300 mA guidance, before the RP2350 and radio's
+On the 3.3 V rail, the carrier's own loads reach about 165 mA (I2C at its limit, LEDs, buffers,
+pull-ups, two INA226s). That's just over half of the 300 mA guidance, before the RP2350 and radio's
 own draw, which the datasheet doesn't separate.
 
 **Heat and dew.** The box runs warm from its own losses: the core (~0.5–1 W), keep-alive pulses,
@@ -385,7 +407,7 @@ title block and the board notes.
 | Sheet | Contents | ADR 0002 pins |
 | --- | --- | --- |
 | `pico.kicad_sch` | U1 Pico 2 W, decoupling, BOOTSEL button SW2, RUN and VSYS test pads, I2C0 pull-ups | all GP pins, as hierarchical labels |
-| `power_input.kicad_sch` | J6 POWER USB-C, its TVS1800, U15 HUSB238 and its VSET/ISET resistors, POWER D± series resistors and U20 SRV05-4; J1 USB/DATA USB-C, its SMF5.0A, Rd, U2 SRV05-4; J3 barrel, AO4407A, gate zener, TVS1800; U18 INA226 (barrel) | GP12, GP13, GP26, GP27, TP1–TP3 |
+| `power_input.kicad_sch` | J6 POWER USB-C, its TVS1800, U15 HUSB238 and its VSET/ISET resistors, POWER D± series resistors and U20 SRV05-4; J1 USB/DATA USB-C, its SMF5.0A, Rd, U2 SRV05-4; J3 barrel, AO4407A, gate divider, TVS1800; U18 INA226 (barrel) | GP12, GP13, GP26, GP27, TP1–TP3 |
 | `power_rails.kicad_sch` | U9 TPS2121 and its PR1/ILM/SS parts, `VIN_BUCK` bulk, TPS54302 buck and inductor, U16/U17 LM73100 (5 V feeds), U10 LM73100 (core), hold-up capacitor, keep-alive load, U19 INA226 (rail), rail test pads | GP12, GP13, GP22 |
 | `encoders.kicad_sch` | RJ-45 J2, encoder 5 V switch U4, pull-ups, ESD, RC, two 74LVC2G17 | GP18–GP21 |
 | `accessory_port.kicad_sch` | One TTL serial port: USB-C, TPS2553, ESD, 330 Ω series resistors, CC pull-up, EN pull-down, FAULT pull-up, fault diode. Used twice: A "HANDSET", B "GOTO" | A: GP0–GP4; B: GP5–GP7, GP10, GP14 |
@@ -400,80 +422,80 @@ Port B keeps its enable on GP10 and its fault on GP14 (ADR 0002).
 ## Parts by block
 
 "Ext" and "Basic" are JLCPCB library types. LCSC numbers and stock come from 2026-12-06 to
-2026-12-08 snapshots of jlcpcb.com/parts, the JLCPCB parts API and lcsc.com; prices are at qty 1.
-None of the new parts is flagged "Preferred Extended" (no loading-fee waiver) in the API on
-2026-12-08. Recheck when ordering. "Unverified" means the type or stock wasn't shown. **Who fits
+2026-12-09 snapshots of jlcpcb.com/parts, the JLCPCB parts API and lcsc.com; prices are at qty 1.
+"Preferred" means Preferred Extended: no loading fee in Economic PCBA. Only the BAT54C is one on
+2026-12-09. Recheck when ordering. "Unverified" means the type or stock wasn't shown. **Who fits
 it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by hand (ADR 0007).
 
 | Block | Choice | Runner-up | Why | JLCPCB / LCSC | Fits |
 | --- | --- | --- | --- | --- | --- |
 | Module | Raspberry Pi Pico 2 W, castellated | Same module on two 1×20 sockets | Owner. Pads plus plated holes reach TP1–TP3 and TP6. Nothing to work loose in the cold | Bought separately (C42394205 exists, Ext) | builder |
 | USB-C receptacles (J1, J6 and ports A/B) | HRO TYPE-C-31-M-12, 16-pin USB 2.0 | GCT USB4105-GF-A | Stocked in depth. Stock KiCad footprint. One part for all four | C165948, Ext, ~125k. USB4105: C3020560, 0 stock | JLC |
-| PD trigger (U15) | Hynetek HUSB238_002DD, DFN-10. 9 V by 6.04 kΩ VSET; I2C 0x08; falls back to the next lower PDO when 9 V isn't offered. D+/D− (pins 2/3) left unconnected | Diodes AP33772SDKZ-13-FA02 (I2C 0x52, VSEL 82 kΩ): **0 in stock** | Resistor-set voltage that works with no firmware (N5) and an I2C report of the contract and Type-C current (F19). VIN 30 V, CC 25 V absolute max. CH224Q rejected: drives QC voltages on D±. HUSB238A rejected: no resistor-set voltage in I2C mode | C7471904, Ext, 9,816, $0.588 | JLC |
+| PD trigger (U15) | Hynetek HUSB238_002DD, DFN-10. 9 V by a 6.03 kΩ VSET, 2 A by a 10.5 kΩ ISET; I2C 0x08; falls back to the next lower PDO when 9 V at 2 A isn't offered. D+/D− (pins 2/3) left unconnected | Diodes AP33772SDKZ-13-FA02 (I2C 0x52, VSEL 82 kΩ): **0 in stock** | Resistor-set voltage that works with no firmware (N5) and an I2C report of the contract and Type-C current (F19). VIN 30 V, CC 25 V absolute max. CH224Q rejected: drives QC voltages on D±. HUSB238A rejected: no resistor-set voltage in I2C mode | C7471904, Ext, 9,816, $0.588 | JLC |
 | Priority switch (U9) | TI TPS2121RUXR, VQFN-HR-12, 4.5 A, priority via PR1 | LTC4417-class 36 V switch with external FETs (~$4–5 more) | ADR 0009 decision 2. Reverse blocking both ways, current limit, ST pin. IN1/IN2/OUT 24 V absolute max, so the barrel TVS must clamp below 24 V | C485916, Ext, 18,078, $0.852 | JLC |
 | Ideal diodes (U10 core, U16 POWER 5 V with OVP, U17 USB/DATA) | TI LM73100RPWR, 5.5 A, 28 V absolute max, OVLO pin (1.183–1.223 V), dVdt soft-start, reverse block in ≤ 1 µs, RON ≤ 44.85 mΩ | U16: TPS259470A (C3662799, Ext, ~$1.3) or AW32901 (fixed 5.83–6.07 V trip, no reverse block, C407920). U10/U17: LM66200 (C3235556) or TPS2116 (C3235557), 2.5 A, 6 V absolute max | One part does over-voltage cut-off, ideal diode and soft-start, so ADR 0009's "OVP switch then ideal diode" is one package and the hold-up keeps an inrush limit. One type in three places. The LM66100 (1.5 A absolute max) can't carry the 2–3 A POWER fallback. See open question 18 on the OVLO pin at 9 V | C3210761, Ext, 13,155, $1.079 | JLC |
-| Voltage sense (U18 barrel, U19 rail) | TI INA226AIDGST, VSSOP-10, voltage only | — (ADR 0010) | Bus 0–36 V, 40 V absolute max; 0.1 % gain error max; no calibration. FINA226M clone not chosen; INA219AIDCNR (C87469) is the fallback, different footprint | C2653870, Ext, pre-order (min 14, $0.6414, 2026-12-09) | JLC |
-| Pi bay header J7 | 2×20 female socket, 2.54 mm, through-hole [ASSUMPTION: part and height chosen at layout so the Pi clears the parts beneath it] | Two 1×20 female sockets | Takes a Pi Zero 2 W or 2 WH face down (ADR 0011). Builder fit keeps it off the loading-fee count | not looked up | builder |
+| Voltage sense (U18 barrel, U19 rail) | TI INA226AIDGSR, VSSOP-10, voltage only | INA226AIDGST (C2653870, same footprint, 0 in stock) | Bus 0–36 V, 40 V absolute max; 0.1 % gain error max; no calibration. FINA226M clone not chosen; INA219AIDCNR (C87469) is the fallback, different footprint | C49851, Ext, 31,525, $0.664 ($0.551 from 10), Economic PCBA (2026-12-09) | JLC |
+| Pi bay header J7 | 2×20 female socket, 2.54 mm, through-hole [ASSUMPTION: part and height chosen at layout so the Pi clears the parts beneath it] | Two 1×20 female sockets | Takes a Pi Zero 2 W or 2 WH face down (ADR 0011). Builder fit keeps it off the loading-fee count | Candidate: C25503128, 8.5 mm tall, 3,746, $0.138. Second source C5124634, also 8.5 mm | builder |
 | USB/DATA VBUS TVS | SMF5.0A, SOD-123F | SMBJ5.0A | Clamps hot-plug and ESD on `VBUS_DATA` (5 V only: no PD on this port) | C3035812 or C284108, Ext | JLC |
 | Barrel and POWER VBUS TVS (×2) | TI TVS1800DRVR, WSON-6 2 × 2, flat clamp. VRWM 18 V; VBR 19.5–23.8 V; clamp ≤ 23.4 V at 40 A 8/20 µs, 27 °C | none found: TVS2200 clamps to 27.7 V; TVS1801 to 28.8 V; Semtech TDS has nothing between 14 and 22 V; SMBJ16A clamps ~26 V | Keeps the TPS2121's IN pins under 24 V where the SMBJ18A (29.2 V) can't. One part on both 9–16 V inputs. **Thin margin:** 24.7 V max at 35 A, 125 °C, from VRWM (open question 20) | C2649846, Ext, 5,317, $0.508 (C56260692 is a clone; don't use) | JLC |
 | Barrel jack J3 | XKB DC-005-5A-2.0, through-hole, 5 A / 24 V | Würth 694106106102 | Owner: standard non-locking jack. 2.0 mm pin takes 5.5 × 2.1 mm plugs | C381116, Ext, ~5k | builder |
-| Reverse-polarity FET | AOS AO4407A, SOP-8, −30 V, ~9.5 mΩ, VGS ±25 V | AO3401A (Basic, but ~0.3 W hot spot at 7 V in) | Owner: low loss, no hot spot. ~60 mW at worst case (7 V in, 3 A out) | C16072, Ext, ~5.8k, ~$0.08 | JLC |
-| FET gate clamp | 15 V zener + 100 kΩ gate resistor | none | Some second-source AO4407A parts rate the gate at ±20 V; the TVS1800 can reach ~24 V in a surge | [ASSUMPTION: Basic BZT52C15 class] | JLC |
+| Reverse-polarity FET | AOS AO4407A, SOP-8, −30 V, VGS ±25 V; RDS(on) ≤ 13 mΩ at −10 V, ≤ 17 mΩ at −6 V (25 °C) | AOS AO4407C (C469397, 43,837, $0.143): about $0.20 a board cheaper, but its datasheet is unchecked (open question 28). AO3401A (Basic, but ~0.3 W hot spot at 7 V in) | Owner: low loss, no hot spot. ≤ 0.1 W at worst case (7 V in, 3 A out). Buy the AOS part only: clones may rate the gate at ±20 V | C16072, Ext, 13,294, $0.340 | JLC |
+| FET gate divider | 100 kΩ gate to source, 10 kΩ gate to GND | 15 V zener + 100 kΩ, needed if Q2 ever becomes a ±20 V part | Puts 91 % of the input on the gate: 6.4 V at 7 V in, 14.5 V at 16 V, ≤ 22.5 V at the TVS1800's 24.7 V worst case, inside the FET's ±25 V | C25741, C25744, **Basic** | JLC |
 | Buck | TI TPS54302DDCR, 4.5–28 V, 3 A, 400 kHz, TSOT-23-6 | Diodes AP62300 (18 V max, no margin) | Owner. 28 V recommended max covers the TVS clamp. EN at its default so it runs through the 5 → 9 V change | C311983, Ext, ~$0.11–0.24 | JLC |
 | Buck inductor | Shielded, 6.8–10 µH, Isat ≥ 4.5 A [ASSUMPTION: value from the TPS54302 datasheet's design steps] | Chilisin SLF1045T series | Ripple at 400 kHz and 16 V in needs more than 4.7 µH; Isat must cover 3 A plus ripple | SLF1045T-4R7M-N C329810 shows the family; pick the 6.8 or 10 µH part | JLC |
 | `VIN_BUCK` bulk | ~47–100 µF, polymer or electrolytic, ≥ 25 V [ASSUMPTION: value set at the schematic] | — | Carries the buck through the TPS2121's ≤ 100 µs switchover; must stay within USB PD's sink bulk-capacitance limit as seen from POWER (open question 22) | unverified | JLC |
 | Hold-up capacitor | ~2 mF total, polymer, ≥ 10 V [ASSUMPTION: sized at layout from the measured dip, ADR 0003] | Aluminium electrolytic | Polymer keeps its ESR and capacitance at −10 °C (N8) | unverified | JLC |
 | ESD arrays (J1 data/CC, POWER D±, each port, encoders) | SRV05-4, SOT-23-6 | ST USBLC6-2SC6 | One part per 4-signal group. On ports A and B it guards TX, RX and CC. On POWER it guards the two link lines, rail on `+3V3` | C384887, Ext. Confirm ≤ 5 pF (USB full speed) | JLC |
-| Current-limited switch (×5) | TI TPS2553DBVR | TI TPS2065CDBVR (fixed 1.3 A min) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking | C55266, Ext, ~$0.23 | JLC |
+| Current-limited switch (×5) | TI TPS2553DDBVR, called TPS2553 in this document; 2.7–6.5 V, 7 V absolute max, ≤ 135 mΩ over temperature | TI TPS2553DBVR (C55266, $0.540) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking. Holds a constant current in overload | C521201, Ext, 13,301, $0.197 | JLC |
 | Port series resistors (×4) | 330 Ω, 0805, on both ports | 220 Ω | Meets ADR 0002 rule 6's 220 Ω minimum on GOTO: a ±12 V RS-232 line puts under 35 mA into the clamp. One value on both ports keeps the two sheet instances identical. 0805 as for the encoders | Basic | JLC |
 | Pi bay series resistors | 1 kΩ ×3 (GP8, GP9, GP28), 100 Ω ×1 (GP17), 0402 | — | ADR 0002 rule 10: limit current into an unpowered Pi. GP17 is 100 Ω because of the Pi's own GPIO3 pull-up (net list, open question 26) | Basic | JLC |
 | Encoder series resistor (×4) | 220 Ω, 0805 | 100 Ω | Limits current into the ESD array from a stray RS-232 cable (±12 V → under 40 mA) and from ESD. 0805 so a strike can't arc across it | Basic | JLC |
 | Encoder buffer (×2) | Nexperia 74LVC2G17GW, SOT-363 | TI SN74LVC2G17DBVR (clone Ioff unverified) | Inputs tolerate 5.5 V even unpowered | C80500, ~$0.05 | JLC |
 | Encoder connector | RJ-45 8P8C through-hole, no magnetics | — | Owner. Nexus pinout | C2683357 or C7205133, unverified | builder |
 | Keep-alive FET | AO3400A, SOT-23 | DMG3404L | Logic-level gate. Basic part | C20917, **Basic** | JLC |
-| Keep-alive resistors (×2) | 50 Ω ±1 %, 2512, ≥ 1 W | 49.9 Ω | 100 mA and 0.5 W each during a pulse | [ASSUMPTION: Basic 2512 exists] | JLC |
+| Keep-alive resistors (×12) | 300 Ω ±1 %, 1206: six in parallel make each 50 Ω load | One 49.9 Ω 2512 per load (Extended) | 100 mA and 0.5 W per load during a pulse, under 0.09 W in each resistor. Takes more board area than two 2512s | C17887, **Basic**, $0.004 | JLC |
 | Keep-alive jumper | 1×2 2.54 mm header + shunt | Solder jumper | Owner: no tools to change it | C492403-class | builder |
-| Fault-LED diodes | BAT54AW ×3 (5 of 6 diodes used) | 5 × BAT54 | Schottky drop leaves room for a red LED from 3.3 V | unverified | JLC |
+| Fault-LED diodes | BAT54C ×5, SOT-23, one per flag, both anodes tied | BAT54AW ×3 | Schottky drop leaves room for a red LED from 3.3 V. One per flag fits the per-port sheets | C37704, Preferred, 452k, $0.014 | JLC |
 | LEDs (status, fault) | Red 0603 | — | Dark-safe colour | [ASSUMPTION: Basic red 0603] | JLC |
 | Buttons (×2) | XKB TS-1187A-B-A-B, SMD | Any 3 × 4 mm SMD tact switch | Basic part, stock footprint | C318884, **Basic** | JLC |
 | I2C headers | JST SM04B-SRSS-TB (Qwiic) + 1×4 2.54 mm, both unpopulated | BM04B-SRSS-TB (vertical) | Owner: both | C160404, Ext. Header C492403 | builder (optional) |
-| Passives | 0402/0603 resistors and MLCCs; 1 % on every ILIM, feedback, PR1, OVLO and VSET resistor | — | Basic where the value exists. 29.8 kΩ and 37.9 kΩ are E192 values [ASSUMPTION: stocked, likely Extended] | Basic | JLC |
+| Passives | 0402/0603 resistors and MLCCs; 1 % on every ILIM, feedback, PR1, OVLO and VSET resistor | — | Every resistor is a Basic value; odd values are made from two or three in series. 100 nF: 16 V (C1525) on the 3.3 V and 5 V rails, 50 V (C307331) on `VBUS_PWR`, `VIN_BARREL` and `VIN_BUCK` | Basic | JLC |
 
 ### Values that fall out of the datasheets
 
-TPS2553 limits use the datasheet equations, I_OS,min = 25230 / R^1.016 and
+TPS2553D limits use the datasheet equations (SLVSDL7), I_OS,min = 25230 / R^1.016 and
 I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 
-| Output | R_ILIM (1 %, E96) | Limit, min–max |
+| Output | R_ILIM (1 %) | Limit, min–max |
 | --- | --- | --- |
 | Ports A/B, Pi bay | 20.0 kΩ | 1.20–1.375 A (datasheet table) |
-| Encoder 5 V | 86.6 kΩ | ≈ 272–347 mA |
-| I2C 3.3 V | 232 kΩ (top of range) | ≈ 100–137 mA |
+| Encoder 5 V | 100 kΩ | ≈ 234–303 mA; load ≤ 170 mA |
+| I2C 3.3 V | 200 kΩ (range 15–232 kΩ) | ≈ 116–158 mA |
 
 **Power path** (worst case from guaranteed figures and 1 % resistors):
 
 | Part | Setting | Value | Result | Source |
 | --- | --- | --- | --- | --- |
-| TPS2121 U9 | PR1 divider from IN1 (`VBUS_PWR`) | 56.2 kΩ over 10.0 kΩ | Priority to POWER at 7.02 V nominal; rising 6.57–7.41 V, falling 6.44–7.34 V. A 9 V contract (8.55 V min) wins; 5.5 V USB loses | SLVSEA3F, PR1 reference 1.01–1.10 V rising, 0.99–1.09 V falling |
+| TPS2121 U9 | PR1 divider from IN1 (`VBUS_PWR`) | 51 kΩ + 5.1 kΩ over 10 kΩ | Priority to POWER at about 7.0 V nominal; rising 6.56–7.40 V, falling 6.43–7.33 V. A 9 V contract (8.55 V min) wins; 5.5 V USB loses | SLVSEA3F, PR1 reference 1.01–1.10 V rising, 0.99–1.09 V falling |
 | TPS2121 U9 | CP2 | to GND | Normal switchover, ≤ 100 µs | SLVSEA3F tSW |
 | TPS2121 U9 | OV1, OV2 | to GND | Over-voltage inputs unused | SLVSEA3F |
-| TPS2121 U9 | ILM | 29.8 kΩ (E192) | 3–4 A, a datasheet table point; covers ~2.45 A from 7 V | SLVSEA3F (ILM = 65.2 / R^0.861 is guaranteed only at table points) |
+| TPS2121 U9 | ILM | 20 kΩ + 10 kΩ = 30 kΩ | 3–4 A less about 0.6 %; covers ~2.45 A from 7 V | SLVSEA3F (ILM = 65.2 / R^0.861 is guaranteed only at table points; the nearest is 29.8 kΩ, 3–4 A) |
 | TPS2121 U9 | SS | 100 nF [ASSUMPTION] | ~780–880 V/s, **typical only** (Table 9-1). The guaranteed inrush bound is ILM, not SS | SLVSEA3F |
 | TPS2121 U9 | IN1/IN2 rating against the TVS | 24 V absolute max | TVS1800 ≤ 23.4 V at 27 °C, 40 A 8/20 µs: OK. 24.7 V at 125 °C from VRWM: over (open question 20). SMBJ18A's 29.2 V: rejected | SLVSEA3F §7.1; SLVSED4A §7.6; Vishay 88392 |
 | TPS2121 U9 | Only IN1 present, below threshold | — | OUT = IN1: a bank without PD runs `VIN_BUCK` at 5 V | SLVSEA3F Table 9-3 |
-| LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 37.9 kΩ (E192) over 10.0 kΩ | Opens at 5.58–5.95 V (5.66–5.87 V with 0.1 % resistors): above vSafe5V's 5.5 V, below the rail parts' 6 V | SNOSDC0A, OVLO 1.183–1.223 V |
+| LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 33 kΩ + 4.7 kΩ over 10 kΩ | Opens at 5.55–5.93 V: above vSafe5V's 5.5 V, below the rail parts' 6 V | SNOSDC0A, OVLO 1.183–1.223 V |
 | LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above ~6 V | SNOSDC0A |
 | LM73100 U10 (core) | OVLO | to GND [ASSUMPTION: disables the cut-off; confirm in SNOSDC0A] | Ideal diode and soft-start only | SNOSDC0A |
 | LM73100 U10, U16, U17 | dVdt capacitor | from the datasheet equation at the schematic | U10: ≤ 1 A into ~2 mF; U16/U17: rail ramp within a bank's or laptop's inrush tolerance | SNOSDC0A |
-| HUSB238 U15 | VSET | 6.04 kΩ 1 % | 9 V request | HUSB238 Rev 2.0/2.5 |
-| HUSB238 U15 | ISET | ~2 A step [ASSUMPTION: confirm the ISET table and whether a 9 V PDO with less current than ISET is refused] | Covers the buck's ~1.9 A at 9 V; an 18 W (9 V / 2 A) bank qualifies | HUSB238 Table 6 (22.6 kΩ = 3 A, open = 3.25 A) |
+| HUSB238 U15 | VSET | 4.7 kΩ + 1 kΩ + 330 Ω = 6.03 kΩ | 9 V request | HUSB238 Table 5 (6.04 kΩ = 9 V) |
+| HUSB238 U15 | ISET | 10 kΩ + 510 Ω = 10.51 kΩ | 2 A. Covers the buck's ~1.9 A at 9 V; an 18 W (9 V / 2 A) bank qualifies. The chip skips a 9 V offer below 2 A (such as 9 V / 1.67 A) and the box runs at 5 V (ADR 0009 decision 1) | HUSB238 Table 6 (10.5 kΩ = 2 A); "RDO determination" |
 | INA226 U18, U19 | A1 / A0 | U18: SCL / SDA; U19: SCL / SCL | U18 at 0x4E (barrel), U19 at 0x4F (rail). No clash with 0x08 (HUSB238), 0x40, 0x44, 0x45 | SBOS547C Table 6-2 |
 | I2C0 pull-ups | `I2C_SDA`, `I2C_SCL` to `+3V3` | 4.7 kΩ, fitted | 0.7 mA sink; 100 kHz bus. On `+3V3`, not `+3V3_I2C`: the INA226's SCL is rated to VS + 0.3 V with VS on `+3V3`, and the board's own parts must stay readable when U8 cuts the header | SBOS547C §5.1 |
 
 Notes on the power path:
 
-- **During the 5 → 9 V change**, U16 passes up to its trip voltage (≤ 5.95 V) onto
-  `+5V_RAIL` for a few µs. The TPS2553s (6 V) and U10 (28 V) tolerate it; the 2 mF hold-up
+- **During the 5 → 9 V change**, U16 passes up to its trip voltage (≤ 5.93 V) onto
+  `+5V_RAIL` for a few µs. The TPS2553s (6.5 V) and U10 (28 V) tolerate it; the 2 mF hold-up
   behind U10 keeps `+5V_CORE`, and so Pico VSYS (5.5 V max), near 5.2 V. PD slews at ≤ 30
   mV/µs (USB PD R3.0), so the excursion lasts about 12 µs at most. Bench check below.
 - **Buck back-feed.** With only a laptop on USB/DATA, `+5V_RAIL` reaches `VIN_BUCK` through
@@ -532,7 +554,7 @@ not fitted at assembly.
 | U15 HUSB238 | VIN | `VBUS_PWR` | Decoupling per datasheet [ASSUMPTION: value at the schematic] |
 | U15 | CC1 / CC2 | `PWR_CC1` / `PWR_CC2` | |
 | U15 | D+ / D− (pins 2/3) | NC, no trace | Owner, 2026-12-08: keeps the trigger off the hub link. Its BC1.2/Apple detection after 1.5 s without PD then sees open pins [ASSUMPTION: harmless; open question 23] |
-| U15 | VSET / ISET | 6.04 kΩ to GND / ISET resistor to GND | 9 V; ISET per the values table |
+| U15 | VSET / ISET | 4.7 kΩ + 1 kΩ + 330 Ω to GND / 10 kΩ + 510 Ω to GND | 9 V / 2 A, per the values table |
 | U15 | SDA / SCL | `I2C_SDA` / `I2C_SCL` | Address 0x08. Powered from `VBUS_PWR` only, so it answers only while POWER is attached [ASSUMPTION: its SDA/SCL don't load the bus when unpowered; open question 23] |
 | U15 | GATE | NC | Not used: the TPS2121 does the switching |
 | U15 | exposed pad | `GND` | |
@@ -543,8 +565,8 @@ not fitted at assembly.
 | U2 SRV05-4 | I/O ×4, VDD | `USB_DP`, `USB_DM`, `DATA_CC1`, `DATA_CC2`; rail `VBUS_DATA` | at J1 |
 | J3 barrel | centre / sleeve | `VIN_JACK` / `GND` | Centre positive |
 | Q2 AO4407A | D / S / G | `VIN_JACK` / `VIN_BARREL` / `Q2_G` | Body diode conducts first, then the gate turns it fully on. Reversed input leaves it off |
-| R_G2 100 kΩ | | `Q2_G` → `GND` | |
-| D_Z2 15 V zener | | cathode `VIN_BARREL`, anode `Q2_G` | Holds VGS ≤ 15 V |
+| R_G1 100 kΩ | | `Q2_G` → `VIN_BARREL` | Gate to source |
+| R_G2 10 kΩ | | `Q2_G` → `GND` | With R_G1, VGS is 91 % of the input: ≤ 22.5 V in a surge. Draws 0.15 mA at 16 V |
 | D_TVS2 TVS1800 | | `VIN_BARREL` → `GND` | At Q2's source, ahead of everything else on `VIN_BARREL` |
 | U18 INA226 (barrel) | VBUS, IN+, IN− | `VIN_BARREL` (all three tied) | Voltage only, no shunt (ADR 0010) |
 | U18 | A1 / A0 | `I2C_SCL` / `I2C_SDA` | 0x4E |
@@ -556,18 +578,18 @@ not fitted at assembly.
 | Part | Pin | Net | Notes |
 | --- | --- | --- | --- |
 | U9 TPS2121 | IN1 / IN2 / OUT | `VBUS_PWR` / `VIN_BARREL` / `VIN_BUCK` | IN1 has priority above the PR1 threshold |
-| U9 | PR1 | divider `VBUS_PWR` → 56.2 kΩ → PR1 → 10.0 kΩ → GND | ~7 V threshold |
+| U9 | PR1 | divider `VBUS_PWR` → 51 kΩ + 5.1 kΩ → PR1 → 10 kΩ → GND | ~7 V threshold |
 | U9 | CP2 / OV1 / OV2 | `GND` | |
-| U9 | ILM / SS | 29.8 kΩ to GND / 100 nF to GND | |
+| U9 | ILM / SS | 20 kΩ + 10 kΩ to GND / 100 nF to GND | |
 | U9 | ST (status, open drain) | `PRI_ST`: 10 kΩ to `+3V3`, test pad | High = IN1 (POWER). No spare GPIO; firmware infers the source from U15 and U18; the pad lets the bench harness see it. Pin rated 6 V |
 | — | `VIN_BUCK` | ~47–100 µF bulk + ceramics; test pad | |
 | U3 TPS54302 | VIN / EN / SW / BOOT / FB | `VIN_BUCK` / default (pulled up from VIN) / `BUCK_SW` / 100 nF to SW / divider | Input ceramics on `VIN_BUCK` |
 | L1 | | `BUCK_SW` → `+5V_RAIL` | Buck output is the rail; feedback divider for 5.15 V senses `+5V_RAIL` |
-| U16 LM73100 (POWER 5 V) | IN / OUT | `VBUS_PWR` / `+5V_RAIL` | OVLO 37.9 kΩ / 10.0 kΩ from `VBUS_PWR`; dVdt capacitor |
+| U16 LM73100 (POWER 5 V) | IN / OUT | `VBUS_PWR` / `+5V_RAIL` | OVLO (33 kΩ + 4.7 kΩ) / 10 kΩ from `VBUS_PWR`; dVdt capacitor |
 | U17 LM73100 (USB/DATA) | IN / OUT | `VBUS_DATA` / `+5V_RAIL` | Same OVLO divider from `VBUS_DATA`; dVdt capacitor |
 | — | `+5V_RAIL` | 22 µF + 100 nF; test pad | Feeds the three port switches, keep-alive, U10, U19 |
-| R_KA1 50 Ω 2512 | 1–2 | `+5V_RAIL` → `KA_D` | always in circuit |
-| R_KA2 50 Ω 2512 | 1–2 | `+5V_RAIL` → `KA_J` | |
+| R_KA1a–f, 300 Ω 1206 ×6 in parallel | 1–2 | `+5V_RAIL` → `KA_D` | 50 Ω, always in circuit |
+| R_KA2a–f, 300 Ω 1206 ×6 in parallel | 1–2 | `+5V_RAIL` → `KA_J` | 50 Ω |
 | JP1 1×2 header | 1–2 | `KA_J` – `KA_D` | Shunt on: 200 mA. Off: 100 mA |
 | Q1 AO3400A | D / S / G | `KA_D` / `GND` / `KA_G` | |
 | — | `KA_EN` | **GP22** (pin 29) | 100 Ω `KA_EN`→`KA_G`; 4.7 kΩ `KA_EN`→GND (E9: ≤ 8.2 kΩ, off at boot) |
@@ -594,7 +616,7 @@ symbol is drawn [ASSUMPTION: EN/UVLO tied to IN for always-on].
 | 8 | `GND` | — | — | — |
 
 - **U4 TPS2553 (encoder supply):** IN `+5V_CORE`, OUT `+5V_ENC`, EN tied to `+5V_CORE`, ILIM
-  86.6 kΩ, FAULT `FLT_ENC` to the fault-LED diode only (no GPIO).
+  100 kΩ, FAULT `FLT_ENC` to the fault-LED diode only (no GPIO).
 - **U5, U6 74LVC2G17:** VCC `+3V3` with 100 nF.
 - **U7 SRV05-4:** the four raw lines, with its rail pin on `+5V_ENC`.
 
@@ -647,10 +669,10 @@ to fall (or a timeout), and only then drives GP11 low.
 | Status LED (F9) | `LED_STATUS` | **GP16** (pin 21) | GP16 → 1 kΩ → red LED → GND. About 1.3 mA at full on; PWM dims it |
 | WiFi reset (F18) | `BTN_WIFI` | **GP15** (pin 20) | SW1 to GND; 10 kΩ to `+3V3`. Active low |
 | I2C SDA / SCL | `I2C_SDA` / `I2C_SCL` | **GP12 / GP13** (pins 16/17) | To both headers. Pull-ups are on `pico.kicad_sch`, to `+3V3`, fitted |
-| I2C power | `+3V3_I2C` | — | U8 TPS2553: IN `+3V3`, EN tied to `+3V3`, ILIM 232 kΩ, FAULT `FLT_I2C` |
+| I2C power | `+3V3_I2C` | — | U8 TPS2553: IN `+3V3`, EN tied to `+3V3`, ILIM 200 kΩ, FAULT `FLT_I2C` |
 | Qwiic J4 | 1 GND, 2 `+3V3_I2C`, 3 SDA, 4 SCL | | Qwiic pin order |
 | 2.54 mm J5 | 1 GND, 2 `+3V3_I2C`, 3 SDA, 4 SCL | | Same order as Qwiic |
-| Fault LED | `FLT_ANY` | none | `+3V3` → 4.7 kΩ → red LED → `FLT_ANY`. One BAT54 anode on `FLT_ANY` per flag, cathode to `PA_FLT`, `PB_FLT`, `PI_FLT`, `FLT_ENC`, `FLT_I2C`. Any flag low lights it |
+| Fault LED | `FLT_ANY` | none | `+3V3` → 4.7 kΩ → red LED → `FLT_ANY`. One BAT54C per flag: both anodes on `FLT_ANY`, common cathode to `PA_FLT`, `PB_FLT`, `PI_FLT`, `FLT_ENC`, `FLT_I2C`. Any flag low lights it |
 
 A sensor on the header that U8 has cut off can clamp I2C0 through its own ESD diodes and stop
 the board's readings too (ADR 0010). The firmware times out and recovers; the board can't
@@ -726,7 +748,7 @@ prevent it.
 9. **Encoders on the right edge:** the RJ-45 sits near GP18–21 but outside the antenna end. The
    220 Ω resistors and ESD at the jack; the RC network and buffer next to the module.
 10. **Heat:**
-    - The keep-alive 2512 resistors go on copper for heat, away from the module and the
+    - The twelve keep-alive resistors go on copper for heat, away from the module and the
       buffers. JP1 must be reachable with the lid off.
     - Give Q2, the TPS2121 (up to 0.63 W) and the LM73100s the copper their datasheets ask for.
       No part should run hot. Keep the Pi's own heat (it runs warm when solving) away from the
@@ -764,8 +786,8 @@ prevent it.
   - Qwiic: `Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal`. Header:
     `Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical`
   - Buttons: `Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A`
-  - Packages: `Package_TO_SOT_SMD:SOT-23-6` (TPS2553, TPS54302, SRV05-4), `SOT-23` (AO3400A),
-    `SOT-363_SC-70-6` (74LVC2G17GW), `SOT-323_SC-70` (BAT54AW),
+  - Packages: `Package_TO_SOT_SMD:SOT-23-6` (TPS2553, TPS54302, SRV05-4), `SOT-23` (AO3400A, BAT54C),
+    `SOT-363_SC-70-6` (74LVC2G17GW), `Resistor_SMD:R_1206_3216Metric` (keep-alive),
     `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` (AO4407A) and `Package_SO:VSSOP-10_3x3mm_P0.5mm`
     (INA226).
   - Symbols: `Analog_ADC:INA226` [ASSUMPTION: name as in KiCad 9; check when drawing].
@@ -801,7 +823,8 @@ prevent it.
 
 Each check is scripted under `tools/` where the bench harness can drive it (INV-1). Instruments:
 FY6600 signal generator, Rigol DS1104Z, USB power meter, bench supply, electronic load, and
-several power banks with and without PD.
+three USB sources: a USB-C PD bank or charger of 20 W or more ("PD source"), a plain 5 V USB
+source without PD ("5 V source"), and a Mac. The PD checks need nothing else (ADR 0009).
 
 | Check | Requirement | Method | Pass |
 | --- | --- | --- | --- |
@@ -820,26 +843,25 @@ several power banks with and without PD.
 | USB device in port A or B | F12, ADR 0011 | Plug a USB serial adapter into each port. Before starting the UART, firmware reads the TX pin (GP0, GP5) with a weak pull-down | The pin reads high (the device's 1.5 kΩ D+ pull-up); firmware reports a USB device and shows the wrong-port pattern. A handset or GoTo controller reads low |
 | Back-feed into a disabled port | ADR 0002, ADR 0005 | Powered hub into a disabled port | No current into `+5V_RAIL`. Record whether FAULT asserts while EN is low |
 | Port enables low from power-up | N5, E9 | Scope GP3/GP10/GP11, `+5V_PA`, `+5V_PB` and `+5V_PI` from plug-in, on each source | No port or Pi 5 V until firmware enables them |
-| PD contract and source read | F19, ADR 0009 | Several banks and chargers on POWER: PD with 9 V, PD without 9 V, no PD at 1.5 A / 3 A / default; read U15 over I2C | 9 V where offered; contract or Type-C current reads right; 5 V fallback where 9 V isn't offered; record each bank |
-| HUSB238 with D± unconnected | ADR 0009 decision 8 | Non-PD source on POWER for > 5 s; then a PD source | Contract and Type-C current still read after the 1.5 s BC1.2 window; nothing appears on `PWR_DP`/`PWR_DM` |
+| PD contract and source read | F19, ADR 0009 decisions 1 and 8 | PD source, then 5 V source, on POWER for > 5 s each; read U15 over I2C | PD source: 9 V contract. 5 V source: 5 V, and U15 reports its Type-C current or default USB power. Both still read after the 1.5 s BC1.2 window, with nothing driven on `PWR_DP`/`PWR_DM` (pins 2/3 open) |
 | I2C0 with POWER detached | F19, F20 | Unplug POWER with barrel or USB/DATA power; scan I2C0 | U18 and U19 answer; U15 doesn't; the bus isn't held low |
 | I2C address map | ADR 0010 | Scan with a 0x40 (HTU21D) and a 0x44 (SHT4x) sensor on the header | 0x08, 0x4E, 0x4F, 0x40, 0x44 all answer; no clash |
-| Over-voltage switch U16 | ADR 0009 | PD bank on POWER, renegotiate 5 → 9 → 5 V repeatedly; scope `VBUS_PWR`, `+5V_RAIL`, `+5V_CORE` | U16 opens at 9 V and closes at 5 V; `+5V_RAIL` peak ≤ 6.0 V; `+5V_CORE` ≤ 5.5 V; no reset |
-| Priority switch with a battery | F20, ADR 0009 | 12 V on the barrel; plug a 9 V PD bank, then a 5 V bank, then unplug; watch `PRI_ST` | 9 V bank takes over (`PRI_ST` high), 5 V bank doesn't; unplugging moves to the barrel with no reset and no lost counts |
-| Bank without PD alone | N7, ADR 0009 | 5 V bank on POWER, nothing else, 1 A port load; probe `VIN_BUCK`, `+5V_RAIL` | Rail runs from U16 (and the buck in dropout); keep-alive keeps the bank on; record rail voltage |
+| Over-voltage switch U16 | ADR 0009 | Plug and unplug the PD source on POWER 20 times; scope `VBUS_PWR`, `+5V_RAIL`, `+5V_CORE` | U16 opens as the source goes from 5 V to 9 V; `+5V_RAIL` peak ≤ 6.0 V; `+5V_CORE` ≤ 5.5 V. With USB/DATA also connected, no reset |
+| Priority switch with a battery | F20, ADR 0009 | 12 V on the barrel; plug in the PD source, unplug it, then the 5 V source; watch `PRI_ST` | PD source takes over (`PRI_ST` high), 5 V source doesn't; unplugging moves to the barrel with no reset and no lost counts |
+| Bank without PD alone | N7, ADR 0009 | 5 V source on POWER, nothing else, 1 A port load; probe `VIN_BUCK`, `+5V_RAIL` | Rail runs from U16 (and the buck in dropout); record rail voltage |
 | No back-feed | ADR 0009 | Barrel at 16 V with a bank on POWER and a laptop on USB/DATA, then each alone; meter current into each source's VBUS | No current into a bank or laptop; no 12 V on `VBUS_PWR` |
 | Buck back-feed from USB/DATA | ADR 0009 | Laptop alone on USB/DATA; probe `VIN_BUCK` and `BUCK_SW` | Record `VIN_BUCK` and whether the buck switches; nothing reaches `VBUS_PWR` or `VIN_BARREL` |
-| POWER link with chargers | D14, ADR 0009 decision 8 | On POWER: a charger shorting D+ to D−, an Apple charger, a laptop; scope GP26/GP27 | GP26 stays an input; no false hub link; current into GP26/GP27 within the 330 Ω limit |
+| POWER link with chargers | D14, ADR 0009 decision 8 | On POWER: the PD source, the 5 V source, the Mac; scope GP26/GP27 | GP26 stays an input; no false hub link; current into GP26/GP27 within the 330 Ω limit |
 | Barrel voltage reading | F20, ADR 0010 | Barrel 7 V to 16 V in 1 V steps against a calibrated meter | U18 within ±0.1 % + 7.5 mV of the meter (plus meter error) |
-| Rail voltage reading | F19, ADR 0010 | 9 V PD bank and a 5 V bank, 2 A port load; compare U19 with a meter at the port switches | Within the INA226's limits; rail sag shows on the reading |
+| Rail voltage reading | F19, ADR 0010 | PD source, then 5 V source, up to 2 A port load within the source's rating; compare U19 with a meter at the port switches | Within the INA226's limits; rail sag shows on the reading |
 | Barrel hot-plug spike | N7, TPS2121 rating | Plug a 16 V supply through 2 m of lead into J3; scope `VIN_BARREL` at U9 | Peak below 24 V |
 | Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from each source; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts. Size C_HOLD from the measured dip |
 | Port voltage under load | N7, ADR 0003, ADR 0009 | 12 V in, then a 9 V PD bank; 2 A total across the ports | Every port ≥ 4.75 V |
-| Same from a bank without PD | ADR 0003 | 3 A 5 V source on POWER, 2 A load | Record port voltages; encoders ≥ 4.5 V |
+| Same from a bank without PD | ADR 0003 | 5 V source on POWER, up to 2 A load within its rating | Record port voltages; encoders ≥ 4.5 V |
 | Hot-plug inrush | ADR 0009, USB | Scope current on plug-in: bank on POWER, laptop on USB/DATA | Bank doesn't trip; laptop doesn't flag over-current; inrush set by U16/U17/U10 dVdt and U9 ILM |
 | Reverse polarity | N7 | Reversed 12 V at J3 | No current, no damage |
 | Buck, FET and switch temperature | N8 | 7 V and 16 V in, then 9 V PD; 3 A out, 30 min, thermocouple on U3, Q2, U9 | No part above ~70 °C at 25 °C ambient |
-| Keep-alive currents | F15, N6 | USB meter on POWER, shunt off and on | 100 mA ±10 % and 200 mA ±10 % peaks; pulses stop when POWER is unplugged |
+| Keep-alive currents | F15, N6 | USB meter on POWER, shunt off and on | 100 mA ±10 % and 200 mA ±10 % peaks; pulses stop when POWER is unplugged. If the PD source is a bank, it stays on |
 | Core draw | N6, OKR-5 | USB meter, AP up, encoders on, keep-alive running, no accessories, Pi bay off | ≤ 200 mA average |
 | USB through the TP pads | F10, F17 | Console and UF2 flashing through USB/DATA only | Works with the enclosure closed |
 | TP pad solder fill | ADR 0004 | Iron-solder five boards from the back; X-ray or cut one | USB enumerates on all five; holes filled |
@@ -870,13 +892,14 @@ several power banks with and without PD.
 | 15 | **Moot (ADR 0011):** no bridge. The Pi bay is off (GP11 low) unless the eFinder is in use, and its draw counts against F19, not N6 | — | — |
 | 16 | **Closed (v1.1), moot since ADR 0011:** CH334P pin 13 RESET#/CDP, 14 PGANG, 15 V5, 16 VDD33; no LED pin; exposed pad GND, 1.75 ± 0.2 mm (WCH V2.4) | — | — |
 | 17 | Wrong-port indication with no phone: the fault LED is driven by hardware only, so the status LED (GP16) needs a distinct pattern for "wrong port". Which pattern, and does it name the port? | Sally (UX) / owner | With the firmware |
-| 18 | LM73100 U16 at 9 V puts ~1.88 V on its OVLO pin, inside its 6.5 V absolute max but above the 0.5–1.5 V recommended range. Ask TI whether that is allowed indefinitely. If not: TPS259470A (check its OVLO pin range) or AW32901 (fixed trip up to 6.07 V, just over the rail parts' 6 V) | Schematic author, TI E2E | Before the schematic is frozen |
+| 18 | LM73100 U16 at 9 V puts ~1.89 V on its OVLO pin, inside its 6.5 V absolute max but above the 0.5–1.5 V recommended range. Ask TI whether that is allowed indefinitely. If not: TPS259470A (check its OVLO pin range) or AW32901 (fixed trip up to 6.07 V, just over the rail parts' 6 V) | Schematic author, TI E2E | Before the schematic is frozen |
 | 19 | **Moot (ADR 0011):** no CH334P | — | — |
 | 20 | TVS1800 guarantees ≤ 23.4 V only at 27 °C; at 125 °C, starting from VRWM, 24.7 V max at 35 A, over the TPS2121's 24 V. Accept (a 12 V battery lead rarely delivers a 35 A 8/20 µs surge, and N8 tops out at +40 °C ambient), or add margin (a small series resistance or PTC ahead of U9, or a 36 V-class priority switch)? | Owner | Before the schematic is frozen |
 | 21 | LM73100 is $1.08 each at qty 1 on 2026-12-08, not the ~$0.37–0.67 first seen: three cost ~$3.24. U10 and U17 only need an ideal diode; LM66200/TPS2116 (2.5 A, 6 V max) would save ~$1.50 but add a part type ($3.07 an order) and lose U10's soft-start into the hold-up. Keep three LM73100s? | Owner, with ADR 0007's count | Before layout |
 | 22 | USB PD sink bulk-capacitance limit (cSnkBulkPd) against `VBUS_PWR`'s 10 µF plus `VIN_BUCK`'s bulk once U9 is on, and against the transient during the 5 → 9 V slew [ASSUMPTION: ≤ 100 µF allowed; confirm in USB PD R3.x] | Schematic author | Before the schematic |
-| 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged); also the ISET table step for ~2 A and whether a 9 V PDO below ISET is refused | Schematic author, Hynetek | Before the schematic |
+| 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged). **Answered 2026-12-09 from the Rev 2.0 datasheet:** ISET is 10.5 kΩ for 2 A, and a 9 V PDO below 2 A is skipped for the next lower voltage | Schematic author, Hynetek | Before the schematic |
 | 24 | **Closed (owner, 2026-12-08):** ADR 0009 decision 8 now says the HUSB238's D± pins are left unconnected; ADRs 0009/0010 name the TVS1800 in place of the SMBJ18A; ADR 0007 gives the $3.07 Economic PCBA fee | — | — |
-| 25 | ADR 0007 task: count the Extended types from the full BOM (about 23 here after ADR 0011, estimate), look for Basic or Preferred Extended substitutes (none of the new parts is Preferred on 2026-12-08), and report loading fees at 5 and 15 boards | Schematic author / owner | Before layout |
+| 25 | ADR 0007 task, **done in v1.2.1:** 15 Extended types with a loading fee among the JLCPCB-placed parts, $9.20 a board at 5 boards and $3.07 at 15. Still to do: the owner sets ADR 0007's target number, and stock is rechecked at order time | Schematic author / owner | Before layout |
 | 26 | **Closed (2026-12-08):** GP17's series resistor is 100 Ω because of the Pi's fixed 1.8 kΩ GPIO3 pull-up (Raspberry Pi docs; R23/R24 on the Zero 2 W schematic). ADR 0002's pin table and rule 10 amended | — | — |
-| 27 | Pi bay socket: a 2×20 female part tall enough for the Pi to clear the parts beneath it, and whether LCSC stocks it or the builder buys it; the enclosure's camera-cable opening | Schematic author / owner | Before layout |
+| 27 | Pi bay socket: is the 8.5 mm C25503128 (stocked at LCSC) tall enough for the Pi to clear the parts beneath it? Also the enclosure's camera-cable opening | Schematic author / owner | Before layout |
+| 28 | Can the AO4407C (C469397) replace the AO4407A? Check its datasheet for the gate rating (±25 V needed), RDS(on) at VGS = −6 V and the pinout. Saves about $0.20 a board | Schematic author | Before layout |
