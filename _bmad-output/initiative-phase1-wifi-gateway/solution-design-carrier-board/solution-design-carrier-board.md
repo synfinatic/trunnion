@@ -1,7 +1,7 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.1
+version: 1.2.2
 status: final
 created: "2026-12-06"
 updated: "2026-12-09"
@@ -84,7 +84,7 @@ and the accessory ports. This design is complete enough to start the KiCad schem
     (threshold about 7 V), otherwise the barrel; no back-feed either way;
   - a TPS54302 buck rated for 3 A that makes the 5 V rail;
   - two more feeds into the 5 V rail, each through an LM73100 ideal diode: POWER's 5 V when a
-    bank has no PD (with over-voltage cut-off near 5.75 V), and **"USB/DATA"** VBUS (a laptop);
+    bank has no PD (with over-voltage cut-off near 6 V), and **"USB/DATA"** VBUS (a laptop);
   - a third LM73100 and a hold-up capacitor feeding the core (Pico VSYS and encoder 5 V), so
     an accessory's dip can't reset it. Its soft-start limits inrush from any source.
 - **USB/DATA** is the Pico's own USB (flashing, console, wired BBox) with plain 5.1 kΩ Rd on CC.
@@ -108,6 +108,13 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.2** (review of v1.2.1, owner 2026-12-09):
+
+| Item | v1.2.1 | v1.2.2 | Reason |
+| --- | --- | --- | --- |
+| Pico pin 40 (VBUS) | On `VBUS_DATA` | Not connected | The module's D1 would charge the hold-up capacitor straight from a laptop, around U17 and U10's soft-start. No requirement needs the VBUS sense |
+| OVLO dividers (U16, U17) | 33 kΩ + 4.7 kΩ over 10 kΩ | 20 kΩ + 20 kΩ over 10 kΩ | After a trip, v1.2.1 was sure to close again only below 5.05 V, so a plug-in spike could leave a normal 5 V source switched off. Now 5.29 V. All Basic values |
 
 **What changed in v1.2.1** (cost and stock review, owner 2026-12-09). No block, net or GPIO
 changes; only parts and values:
@@ -274,7 +281,7 @@ flowchart LR
         PRI --> VBK[VIN_BUCK]
         VBK --> BK[TPS54302 buck<br/>5.15 V, 3 A]
         BK --> RAIL[+5V_RAIL]
-        VPWR --> OVP[LM73100<br/>OVLO 5.75 V]
+        VPWR --> OVP[LM73100<br/>OVLO 6.0 V]
         OVP --> RAIL
         VDAT --> IDD[LM73100]
         IDD --> RAIL
@@ -310,7 +317,6 @@ flowchart LR
     CORE --> SWE
     RAIL --> LS
     RAIL --> LSP
-    VDAT -- VBUS sense, pin 40 --> U1
     J1 -- D+/D− to TP3/TP2 --> U1
     LNK -- GP26/GP27 --> U1
     PD -- I2C0 GP12/13 --> U1
@@ -344,7 +350,7 @@ hold-up capacitor; ports A and B and the Pi bay draw from `+5V_RAIL` through the
 | Rail | Source | Feeds | Notes |
 | --- | --- | --- | --- |
 | `VBUS_PWR` | J6 POWER VBUS, after a TVS1800 | HUSB238 VIN, TPS2121 IN1 (with PR1 divider), U16 LM73100 IN | 5 V at attach, 9 V once the PD contract forms, 5 V for a bank without PD. The PR1 divider draws ~136 µA at 9 V |
-| `VBUS_DATA` | J1 USB/DATA VBUS, after the SMF5.0A TVS | U17 LM73100 IN, Pico VBUS pin 40 | ≤ 10 µF here (USB inrush). Pin 40 gives the module's VBUS sense (WL_GPIO2); its Schottky D1 into VSYS only conducts with a laptop as the sole source (harmless) |
+| `VBUS_DATA` | J1 USB/DATA VBUS, after the SMF5.0A TVS | U17 LM73100 IN | ≤ 10 µF here (USB inrush). Not wired to Pico pin 40 (see `pico.kicad_sch`) |
 | `VIN_BARREL` | J3, after AO4407A and a TVS1800 | TPS2121 IN2, U18 INA226 (barrel sense) | 7–16 V. The INA226 reads here, ahead of the switch, so it sees a battery whichever source runs the buck |
 | `VIN_BUCK` | TPS2121 OUT | TPS54302 VIN | 9 V PD, barrel, or POWER's 5 V passed through (TPS2121 Table 9-3). Bulk capacitor carries the buck through the ≤ 100 µs switchover |
 | `+5V_RAIL` | TPS54302 output (5.15 V), U16 out, U17 out | ports A/B and Pi bay TPS2553s, keep-alive load, U10 LM73100, U19 INA226 (rail sense) | Buck output is the rail; no diode on it (ADR 0009). Each LM73100 blocks back-feed into its source |
@@ -433,7 +439,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | USB-C receptacles (J1, J6 and ports A/B) | HRO TYPE-C-31-M-12, 16-pin USB 2.0 | GCT USB4105-GF-A | Stocked in depth. Stock KiCad footprint. One part for all four | C165948, Ext, ~125k. USB4105: C3020560, 0 stock | JLC |
 | PD trigger (U15) | Hynetek HUSB238_002DD, DFN-10. 9 V by a 6.03 kΩ VSET, 2 A by a 10.5 kΩ ISET; I2C 0x08; falls back to the next lower PDO when 9 V at 2 A isn't offered. D+/D− (pins 2/3) left unconnected | Diodes AP33772SDKZ-13-FA02 (I2C 0x52, VSEL 82 kΩ): **0 in stock** | Resistor-set voltage that works with no firmware (N5) and an I2C report of the contract and Type-C current (F19). VIN 30 V, CC 25 V absolute max. CH224Q rejected: drives QC voltages on D±. HUSB238A rejected: no resistor-set voltage in I2C mode | C7471904, Ext, 9,816, $0.588 | JLC |
 | Priority switch (U9) | TI TPS2121RUXR, VQFN-HR-12, 4.5 A, priority via PR1 | LTC4417-class 36 V switch with external FETs (~$4–5 more) | ADR 0009 decision 2. Reverse blocking both ways, current limit, ST pin. IN1/IN2/OUT 24 V absolute max, so the barrel TVS must clamp below 24 V | C485916, Ext, 18,078, $0.852 | JLC |
-| Ideal diodes (U10 core, U16 POWER 5 V with OVP, U17 USB/DATA) | TI LM73100RPWR, 5.5 A, 28 V absolute max, OVLO pin (1.183–1.223 V), dVdt soft-start, reverse block in ≤ 1 µs, RON ≤ 44.85 mΩ | U16: TPS259470A (C3662799, Ext, ~$1.3) or AW32901 (fixed 5.83–6.07 V trip, no reverse block, C407920). U10/U17: LM66200 (C3235556) or TPS2116 (C3235557), 2.5 A, 6 V absolute max | One part does over-voltage cut-off, ideal diode and soft-start, so ADR 0009's "OVP switch then ideal diode" is one package and the hold-up keeps an inrush limit. One type in three places. The LM66100 (1.5 A absolute max) can't carry the 2–3 A POWER fallback. See open question 18 on the OVLO pin at 9 V | C3210761, Ext, 13,155, $1.079 | JLC |
+| Ideal diodes (U10 core, U16 POWER 5 V with OVP, U17 USB/DATA) | TI LM73100RPWR, 5.5 A, 28 V absolute max, OVLO pin (1.183–1.223 V), dVdt soft-start, reverse block in ≤ 1 µs, RON ≤ 44.85 mΩ | U16: TPS259470A (C3662799, Ext, ~$1.3) or AW32901 (fixed 5.83–6.07 V trip, no reverse block, C407920). U10/U17: none: LM66200 (C3235556) and TPS2116 (C3235557) are 6 V absolute max, below U16's 6.21 V worst-case trip | One part does over-voltage cut-off, ideal diode and soft-start, so ADR 0009's "OVP switch then ideal diode" is one package and the hold-up keeps an inrush limit. One type in three places. The LM66100 (1.5 A absolute max) can't carry the 2–3 A POWER fallback. See open question 18 on the OVLO pin at 9 V | C3210761, Ext, 13,155, $1.079 | JLC |
 | Voltage sense (U18 barrel, U19 rail) | TI INA226AIDGSR, VSSOP-10, voltage only | INA226AIDGST (C2653870, same footprint, 0 in stock) | Bus 0–36 V, 40 V absolute max; 0.1 % gain error max; no calibration. FINA226M clone not chosen; INA219AIDCNR (C87469) is the fallback, different footprint | C49851, Ext, 31,525, $0.664 ($0.551 from 10), Economic PCBA (2026-12-09) | JLC |
 | Pi bay header J7 | 2×20 female socket, 2.54 mm, through-hole [ASSUMPTION: part and height chosen at layout so the Pi clears the parts beneath it] | Two 1×20 female sockets | Takes a Pi Zero 2 W or 2 WH face down (ADR 0011). Builder fit keeps it off the loading-fee count | Candidate: C25503128, 8.5 mm tall, 3,746, $0.138. Second source C5124634, also 8.5 mm | builder |
 | USB/DATA VBUS TVS | SMF5.0A, SOD-123F | SMBJ5.0A | Clamps hot-plug and ESD on `VBUS_DATA` (5 V only: no PD on this port) | C3035812 or C284108, Ext | JLC |
@@ -483,8 +489,8 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 | TPS2121 U9 | SS | 100 nF [ASSUMPTION] | ~780–880 V/s, **typical only** (Table 9-1). The guaranteed inrush bound is ILM, not SS | SLVSEA3F |
 | TPS2121 U9 | IN1/IN2 rating against the TVS | 24 V absolute max | TVS1800 ≤ 23.4 V at 27 °C, 40 A 8/20 µs: OK. 24.7 V at 125 °C from VRWM: over (open question 20). SMBJ18A's 29.2 V: rejected | SLVSEA3F §7.1; SLVSED4A §7.6; Vishay 88392 |
 | TPS2121 U9 | Only IN1 present, below threshold | — | OUT = IN1: a bank without PD runs `VIN_BUCK` at 5 V | SLVSEA3F Table 9-3 |
-| LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 33 kΩ + 4.7 kΩ over 10 kΩ | Opens at 5.55–5.93 V: above vSafe5V's 5.5 V, below the rail parts' 6 V | SNOSDC0A, OVLO 1.183–1.223 V |
-| LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above ~6 V | SNOSDC0A |
+| LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 20 kΩ + 20 kΩ over 10 kΩ, 1 % | Opens at 5.82–6.21 V: above vSafe5V's 5.5 V, below the TPS2553's 6.5 V recommended maximum. Closes again at 5.29–5.67 V, so a source at 5.25 V or less always reconnects after a spike | SNOSDC0A, OVLO rising 1.183–1.223 V, falling 1.076–1.116 V |
+| LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above 5.82–6.21 V | SNOSDC0A |
 | LM73100 U10 (core) | OVLO | to GND [ASSUMPTION: disables the cut-off; confirm in SNOSDC0A] | Ideal diode and soft-start only | SNOSDC0A |
 | LM73100 U10, U16, U17 | dVdt capacitor | from the datasheet equation at the schematic | U10: ≤ 1 A into ~2 mF; U16/U17: rail ramp within a bank's or laptop's inrush tolerance | SNOSDC0A |
 | HUSB238 U15 | VSET | 4.7 kΩ + 1 kΩ + 330 Ω = 6.03 kΩ | 9 V request | HUSB238 Table 5 (6.04 kΩ = 9 V) |
@@ -494,10 +500,15 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 
 Notes on the power path:
 
-- **During the 5 → 9 V change**, U16 passes up to its trip voltage (≤ 5.93 V) onto
-  `+5V_RAIL` for a few µs. The TPS2553s (6.5 V) and U10 (28 V) tolerate it; the 2 mF hold-up
+- **During the 5 → 9 V change**, U16 passes up to its trip voltage (≤ 6.21 V) onto
+  `+5V_RAIL` for a few tens of µs. The TPS2553s (6.5 V) and U10 (28 V) tolerate it; the 2 mF hold-up
   behind U10 keeps `+5V_CORE`, and so Pico VSYS (5.5 V max), near 5.2 V. PD slews at ≤ 30
-  mV/µs (USB PD R3.0), so the excursion lasts about 12 µs at most. Bench check below.
+  mV/µs (USB PD R3.0). At that rate the rail spends about 25 µs above 5.5 V, including U16's
+  1.1 µs response; a slower source takes longer. Bench check below.
+- **Plug-in spikes.** Cable inductance can ring VBUS past the trip voltage at plug-in. U16 and U17
+  then open, and close again by themselves once VBUS falls below 5.29–5.67 V. A source that sits
+  between 5.29 V and 5.5 V is in spec but might stay switched off until it is replugged. Bench
+  check below.
 - **Buck back-feed.** With only a laptop on USB/DATA, `+5V_RAIL` reaches `VIN_BUCK` through
   the TPS54302's high-side body diode at about 4.3 V, which may exceed its 3.8–4.4 V UVLO. The
   datasheet doesn't cover this. The TPS2121 blocks it from reaching POWER or the barrel. Bench
@@ -525,7 +536,7 @@ not fitted at assembly.
 
 | U1 pin | Net | Notes |
 | --- | --- | --- |
-| 40 VBUS | `VBUS_DATA` | VBUS sense for USB/DATA. The module's Schottky D1 into VSYS conducts only when a laptop is the sole source; harmless (closes Q12) |
+| 40 VBUS | NC | Leave open. Wired to `VBUS_DATA`, the module's Schottky D1 would feed VSYS and the hold-up capacitor around U17's over-voltage cut-off and U10's soft-start, breaking the USB inrush limit. Firmware must not use the VBUS sense (WL_GPIO2): D1's reverse leakage can make it read high. USB data works without it |
 | 39 VSYS | `+5V_CORE` | Main supply, from U10 and the hold-up capacitor (ADR 0003) |
 | 37 3V3_EN | NC | Module pulls it up |
 | 36 3V3 | `+3V3` | Keep the load under 300 mA |
@@ -585,7 +596,7 @@ not fitted at assembly.
 | — | `VIN_BUCK` | ~47–100 µF bulk + ceramics; test pad | |
 | U3 TPS54302 | VIN / EN / SW / BOOT / FB | `VIN_BUCK` / default (pulled up from VIN) / `BUCK_SW` / 100 nF to SW / divider | Input ceramics on `VIN_BUCK` |
 | L1 | | `BUCK_SW` → `+5V_RAIL` | Buck output is the rail; feedback divider for 5.15 V senses `+5V_RAIL` |
-| U16 LM73100 (POWER 5 V) | IN / OUT | `VBUS_PWR` / `+5V_RAIL` | OVLO (33 kΩ + 4.7 kΩ) / 10 kΩ from `VBUS_PWR`; dVdt capacitor |
+| U16 LM73100 (POWER 5 V) | IN / OUT | `VBUS_PWR` / `+5V_RAIL` | OVLO (20 kΩ + 20 kΩ) / 10 kΩ from `VBUS_PWR`; dVdt capacitor |
 | U17 LM73100 (USB/DATA) | IN / OUT | `VBUS_DATA` / `+5V_RAIL` | Same OVLO divider from `VBUS_DATA`; dVdt capacitor |
 | — | `+5V_RAIL` | 22 µF + 100 nF; test pad | Feeds the three port switches, keep-alive, U10, U19 |
 | R_KA1a–f, 300 Ω 1206 ×6 in parallel | 1–2 | `+5V_RAIL` → `KA_D` | 50 Ω, always in circuit |
@@ -846,7 +857,8 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | PD contract and source read | F19, ADR 0009 decisions 1 and 8 | PD source, then 5 V source, on POWER for > 5 s each; read U15 over I2C | PD source: 9 V contract. 5 V source: 5 V, and U15 reports its Type-C current or default USB power. Both still read after the 1.5 s BC1.2 window, with nothing driven on `PWR_DP`/`PWR_DM` (pins 2/3 open) |
 | I2C0 with POWER detached | F19, F20 | Unplug POWER with barrel or USB/DATA power; scan I2C0 | U18 and U19 answer; U15 doesn't; the bus isn't held low |
 | I2C address map | ADR 0010 | Scan with a 0x40 (HTU21D) and a 0x44 (SHT4x) sensor on the header | 0x08, 0x4E, 0x4F, 0x40, 0x44 all answer; no clash |
-| Over-voltage switch U16 | ADR 0009 | Plug and unplug the PD source on POWER 20 times; scope `VBUS_PWR`, `+5V_RAIL`, `+5V_CORE` | U16 opens as the source goes from 5 V to 9 V; `+5V_RAIL` peak ≤ 6.0 V; `+5V_CORE` ≤ 5.5 V. With USB/DATA also connected, no reset |
+| Over-voltage switch U16 | ADR 0009 | Plug and unplug the PD source on POWER 20 times; scope `VBUS_PWR`, `+5V_RAIL`, `+5V_CORE` | U16 opens as the source goes from 5 V to 9 V; `+5V_RAIL` peak ≤ 6.3 V; `+5V_CORE` ≤ 5.5 V. With USB/DATA also connected, no reset |
+| Reconnect after a plug-in spike | F10, N7, ADR 0009 | Hot-plug 20 times each, with no other source: the 5 V source on POWER, then a laptop on USB/DATA. Use a 2 m cable; scope the port's VBUS and `+5V_RAIL` | The board starts every time. If U16 or U17 opens on a spike, it closes again without a replug. Record the VBUS peak and settled voltage |
 | Priority switch with a battery | F20, ADR 0009 | 12 V on the barrel; plug in the PD source, unplug it, then the 5 V source; watch `PRI_ST` | PD source takes over (`PRI_ST` high), 5 V source doesn't; unplugging moves to the barrel with no reset and no lost counts |
 | Bank without PD alone | N7, ADR 0009 | 5 V source on POWER, nothing else, 1 A port load; probe `VIN_BUCK`, `+5V_RAIL` | Rail runs from U16 (and the buck in dropout); record rail voltage |
 | No back-feed | ADR 0009 | Barrel at 16 V with a bank on POWER and a laptop on USB/DATA, then each alone; meter current into each source's VBUS | No current into a bank or laptop; no 12 V on `VBUS_PWR` |
@@ -886,16 +898,16 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | 9 | **Settled (ADR 0009 decision 5):** keep-alive pulses only while POWER is attached, never on a laptop | — | — |
 | 10 | Phase 2 hooks, not built: a "dew mode" that uses the keep-alive resistors as a heater; conformal coating for dew | Owner | Phase 2 |
 | 11 | Review the buck inductor value (6.8–10 µH assumed, not 4.7 µH) against the TPS54302 datasheet design steps: ripple at 16 V in, Isat ≥ 3 A plus ripple | Schematic author | Before layout |
-| 12 | **Closed (v1.1):** pin 40 moves to `VBUS_DATA`. D1 conducts only when a laptop is the sole source, and then shares the load harmlessly with U17/U10 | — | — |
+| 12 | **Closed (v1.2.2, replaces the v1.1 answer):** pin 40 is left open. On `VBUS_DATA`, D1 would charge the hold-up capacitor around U17 and U10. F19 infers USB/DATA when there is no POWER and no barrel reading | — | — |
 | 13 | **Superseded (ADR 0011):** GP11 enables the Pi bay and no UART has flow control. ADR 0001 gate 6 measures lost bytes on UART1 and GOTO during flash saves | Firmware, bench | With ADR 0001 gate 6 |
 | 14 | **Closed (v1.1), moot since ADR 0011:** W25Q16JVSSIQ (C131025), ABM8-272-T3 ×2 (C20625731), XC6206P332MR-G (C5446, Basic); RP2040 C2040, 72,645 in stock, $1.09 | — | — |
 | 15 | **Moot (ADR 0011):** no bridge. The Pi bay is off (GP11 low) unless the eFinder is in use, and its draw counts against F19, not N6 | — | — |
 | 16 | **Closed (v1.1), moot since ADR 0011:** CH334P pin 13 RESET#/CDP, 14 PGANG, 15 V5, 16 VDD33; no LED pin; exposed pad GND, 1.75 ± 0.2 mm (WCH V2.4) | — | — |
 | 17 | Wrong-port indication with no phone: the fault LED is driven by hardware only, so the status LED (GP16) needs a distinct pattern for "wrong port". Which pattern, and does it name the port? | Sally (UX) / owner | With the firmware |
-| 18 | LM73100 U16 at 9 V puts ~1.89 V on its OVLO pin, inside its 6.5 V absolute max but above the 0.5–1.5 V recommended range. Ask TI whether that is allowed indefinitely. If not: TPS259470A (check its OVLO pin range) or AW32901 (fixed trip up to 6.07 V, just over the rail parts' 6 V) | Schematic author, TI E2E | Before the schematic is frozen |
+| 18 | LM73100 U16 at 9 V puts ~1.8 V on its OVLO pin, inside its 6.5 V absolute max but above the 0.5–1.5 V recommended range. Ask TI whether that is allowed indefinitely. If not: TPS259470A (check its OVLO pin range) or AW32901 (fixed trip 5.83–6.07 V, no reverse block) | Schematic author, TI E2E | Before the schematic is frozen |
 | 19 | **Moot (ADR 0011):** no CH334P | — | — |
 | 20 | TVS1800 guarantees ≤ 23.4 V only at 27 °C; at 125 °C, starting from VRWM, 24.7 V max at 35 A, over the TPS2121's 24 V. Accept (a 12 V battery lead rarely delivers a 35 A 8/20 µs surge, and N8 tops out at +40 °C ambient), or add margin (a small series resistance or PTC ahead of U9, or a 36 V-class priority switch)? | Owner | Before the schematic is frozen |
-| 21 | LM73100 is $1.08 each at qty 1 on 2026-12-08, not the ~$0.37–0.67 first seen: three cost ~$3.24. U10 and U17 only need an ideal diode; LM66200/TPS2116 (2.5 A, 6 V max) would save ~$1.50 but add a part type ($3.07 an order) and lose U10's soft-start into the hold-up. Keep three LM73100s? | Owner, with ADR 0007's count | Before layout |
+| 21 | LM73100 is $1.08 each at qty 1 on 2026-12-08, not the ~$0.37–0.67 first seen: three cost ~$3.24. LM66200/TPS2116 for U10 and U17 would save ~$1.50, but they are 6 V absolute max, below U16's 6.21 V worst-case trip (v1.2.2), and lose U10's soft-start into the hold-up. Keep three LM73100s? | Owner, with ADR 0007's count | Before layout |
 | 22 | USB PD sink bulk-capacitance limit (cSnkBulkPd) against `VBUS_PWR`'s 10 µF plus `VIN_BUCK`'s bulk once U9 is on, and against the transient during the 5 → 9 V slew [ASSUMPTION: ≤ 100 µF allowed; confirm in USB PD R3.x] | Schematic author | Before the schematic |
 | 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged). **Answered 2026-12-09 from the Rev 2.0 datasheet:** ISET is 10.5 kΩ for 2 A, and a 9 V PDO below 2 A is skipped for the next lower voltage | Schematic author, Hynetek | Before the schematic |
 | 24 | **Closed (owner, 2026-12-08):** ADR 0009 decision 8 now says the HUSB238's D± pins are left unconnected; ADRs 0009/0010 name the TVS1800 in place of the SMBJ18A; ADR 0007 gives the $3.07 Economic PCBA fee | — | — |

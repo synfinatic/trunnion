@@ -121,8 +121,8 @@ powers the board when nothing else does.
    bank's 9 V / 2 A contract.
 3. **5 V fallback.** A bank without PD, or a charger that refuses 9 V, leaves VBUS at 5 V. The
    buck cannot make 5.1 V from 5 V, so POWER VBUS also reaches the 5 V rail through a load switch
-   with over-voltage cut-off near 5.5–6 V, followed by an ideal diode. At 9 V the switch stays
-   open. The rail then behaves as ADR 0003 describes for a bank.
+   with over-voltage cut-off near 6 V (5.8–6.2 V over tolerance), followed by an ideal diode. At
+   9 V the switch stays open. The rail then behaves as ADR 0003 describes for a bank.
 4. **Data port power.** USB/DATA VBUS reaches the 5 V rail through its own ideal diode, so a laptop
    alone runs the board on the bench, as today. Its CC lines carry 5.1 kΩ Rd so a USB-C laptop
    turns VBUS on. The diodes stop the rail from feeding back into the laptop. When the buck is
@@ -169,8 +169,9 @@ Source capacity used by the F19 warning rule:
 | Only USB/DATA (a laptop) | Unknown: warn only when an eFinder is attached |
 
 Since ADR 0010 the firmware knows the barrel is present from an INA226's reading of
-`VIN_BARREL`. With POWER detached and no barrel reading it still assumes 3 A, as ADR 0003 did
-when there was no voltage on CC. With both connected, the priority switch makes the source
+`VIN_BARREL`. With POWER detached and no barrel reading, USB/DATA is the only source left, so the
+capacity is unknown (the table's last row). This replaces ADR 0003's 3 A for no voltage on CC,
+which meant the barrel. With both connected, the priority switch makes the source
 known: a 9 V PD contract means POWER feeds the buck; anything else with a barrel reading means the
 barrel does, whatever 5 V a bank on POWER adds. So with the barrel present, its row applies
 instead of the 5 V contract and Type-C rows. The 5 V contract row uses the listed current because
