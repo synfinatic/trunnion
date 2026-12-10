@@ -1,7 +1,7 @@
 # 0010. Read the barrel and 5 V rail voltages with two INA226s on I2C0
 
-- Status: proposed
-- Date: 2026-12-07
+- Status: accepted
+- Date: 2026-12-07 (accepted 2026-12-09)
 - Requirements: F7, F10, F19, F20, N7, N9, D12, D14
 - Changes: ADR 0009 (the firmware can now tell that the barrel is present, and reads the rail it
   only estimated), ADR 0002 (two more parts on I2C0)
@@ -12,6 +12,9 @@
   (≤ 23.4 V clamp at 27 °C) in place of the SMBJ18A, so the INA226's margin grows.
 - Revised 2026-12-08 for ADR 0011: the RP2040 bridge and port C are gone. GP28 is now the Pi
   bay's running input, and the closed bridge-ADC option below has nothing left to reopen.
+- Revised 2026-12-09 (owner): JLCPCB's assembly library has no INA226AIDGSR (C49851), only the
+  INA226AIDGST (C2653870) as a pre-order. The owner chose to pre-order it over switching to the
+  INA219, which the TVS1800 would now allow.
 
 ## Context
 
@@ -51,7 +54,12 @@ Options considered:
      building boards would show the real figure.
 3. **An INA219 on the barrel, no shunt** (the first version of this ADR). Its inputs are rated to
    26 V absolute maximum, below the SMBJ18A's ~29 V peak clamp, so it needs protection parts that
-   add their own error and can't be proven before the one spin.
+   add their own error and can't be proven before the one spin. Since the TVS1800 replaced the
+   SMBJ18A, its 24.7 V worst-case clamp sits 1.3 V under that limit, so the INA219AIDCNR
+   (SOT-23-8, C87469, JLCPCB Extended, 8,888 in stock, $1.36 at 1 on 2026-12-09) would now fit
+   with no protection parts. Not chosen: the margin is thin, its bus step is 4 mV against
+   1.25 mV, and it has no VBUS pin or ID register. It stays the fallback if the INA226 can't be
+   sourced; it is not pin- or footprint-compatible, so switching means a board change.
 4. **Two INA226s, voltage only: one on the barrel, one on the 5 V rail** (the decision below).
    Bus input 0–36 V in operation and −0.3 to 40 V absolute maximum; bus gain error 0.1% maximum
    (0.02% typical), 50 ppm/°C drift, bus offset ±7.5 mV maximum (TI SBOS547C, August 2026,
@@ -63,11 +71,13 @@ Options considered:
 ## Decision
 
 Fit two INA226s on every board (JLCPCB places them, ADR 0007), each a voltmeter on I2C0 with no
-shunt resistor. The part is the commercial **INA226AIDGSR** (VSSOP-10, LCSC C49851, JLCPCB
-Extended; 37,067 in stock on 2026-12-07, owner: $0.66 at 1, $0.55 at 10, $0.47 at 30, $0.41 at
-100, $0.375 at 1,000; JLCPCB's listing also gives ±40 V), not the INA226AQDGSRQ1 (C2653835,
-$5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but its specs are not TI's and it
-would need its own datasheet check; not chosen.
+shunt resistor. The part is the commercial **INA226AIDGST** (VSSOP-10, LCSC C2653870, JLCPCB
+Extended). On 2026-12-09 JLCPCB had none in stock and offered it as a pre-order: 14 minimum,
+$0.6414 each, $8.98 for 14 (owner). Pre-ordered parts left over stay in the owner's JLCPCB parts
+stock for later runs, with no storage fee or time limit (owner). The INA226AIDGSR (C49851) is
+the same die and package on a larger reel, but JLCPCB's assembly library doesn't list it. Not
+the INA226AQDGSRQ1 (C2653835, $5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but
+its specs are not TI's and it would need its own datasheet check; not chosen.
 
 1. **Barrel sense.** One INA226's VBUS pin reads `VIN_BARREL`, after the reverse-polarity FET and
    the TVS, ahead of the priority switch (ADR 0009 decision 2). Its shunt inputs are tied
@@ -110,9 +120,9 @@ would need its own datasheet check; not chosen.
   estimate. A weak bank without PD, or a laptop on USB/DATA running an eFinder, now shows up as a
   reading.
 - No calibration step for builders or users, and no surge-protection parts for the sense inputs.
-- Two INA226AIDGSRs cost about $1.10 a board in a 5-board JLCPCB run ($0.55 each at 10) and
-  about $0.95 at 15 boards (owner's JLCPCB check, 2026-12-07), inside the N9 margin. Check stock
-  again before ordering (ADR 0007).
+- Two INA226AIDGSTs cost $8.98 for the 14-part pre-order: enough for 7 boards, and about
+  $1.28 a board, inside the N9 margin. The pre-order adds JLCPCB's sourcing time to the first
+  build. Check stock again before ordering (ADR 0007).
 - I2C0 carries three parts on the board (PD trigger, two INA226s) plus whatever sits on the
   header. A short on the header cable can hang the bus and stop every reading; the firmware must
   time out and recover I2C transfers, not block on them.
