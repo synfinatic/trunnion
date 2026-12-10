@@ -487,7 +487,7 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 | TPS2121 U9 | OV1, OV2 | to GND | Over-voltage inputs unused | SLVSEA3F |
 | TPS2121 U9 | ILM | 20 kΩ + 10 kΩ = 30 kΩ | 3–4 A less about 0.6 %; covers ~2.45 A from 7 V | SLVSEA3F (ILM = 65.2 / R^0.861 is guaranteed only at table points; the nearest is 29.8 kΩ, 3–4 A) |
 | TPS2121 U9 | SS | 100 nF [ASSUMPTION] | ~780–880 V/s, **typical only** (Table 9-1). The guaranteed inrush bound is ILM, not SS | SLVSEA3F |
-| TPS2121 U9 | IN1/IN2 rating against the TVS | 24 V absolute max | TVS1800 ≤ 23.4 V at 27 °C, 40 A 8/20 µs: OK. 24.7 V at 125 °C from VRWM: over (open question 20). SMBJ18A's 29.2 V: rejected | SLVSEA3F §7.1; SLVSED4A §7.6; Vishay 88392 |
+| TPS2121 U9 | IN1/IN2 rating against the TVS | 24 V absolute max | TVS1800 ≤ 23.4 V at 27 °C, 40 A 8/20 µs: OK. 24.7 V at 125 °C from VRWM: over, accepted at +40 °C maximum ambient (question 20). SMBJ18A's 29.2 V: rejected | SLVSEA3F §7.1; SLVSED4A §7.6; Vishay 88392 |
 | TPS2121 U9 | Only IN1 present, below threshold | — | OUT = IN1: a bank without PD runs `VIN_BUCK` at 5 V | SLVSEA3F Table 9-3 |
 | LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 20 kΩ + 20 kΩ over 10 kΩ, 1 % | Opens at 5.82–6.21 V: above vSafe5V's 5.5 V, below the TPS2553's 6.5 V recommended maximum. Closes again at 5.29–5.67 V, so a source at 5.25 V or less always reconnects after a spike | SNOSDC0A, OVLO rising 1.183–1.223 V, falling 1.076–1.116 V |
 | LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above 5.82–6.21 V | SNOSDC0A |
@@ -840,6 +840,7 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | Check | Requirement | Method | Pass |
 | --- | --- | --- | --- |
 | Count integrity through the buffer and RC with the real harness | N1, INV-2 | 1,000 rotations per axis from the encoder simulator through the RJ-45 and the StarMaster cable | 0 lost counts |
+| Encoder signal levels | N1, ADR 0006 | One S2 encoder on the real cable; scope the buffer inputs | High ≥ 2.5 V, low ≤ 0.6 V |
 | Edge rate through the input filter | N2 | FY6600 quadrature sweep into J2, push-pull 5 V | Counts exact at ≥ 1 MHz per channel |
 | Stray RS-232 cable in the encoder jack | ADR 0002 rule 9 | Plug a 6P4C cable from a MAX3232-class driver into J2 for 10 min | No damage; counts work after unplugging; the encoder 5 V rail stays below 5.5 V |
 | Encoder 5 V short | N10, ADR 0005 | Short `+5V_ENC` while counting | No reset; fault LED within ~11 ms; counts resume |
@@ -887,14 +888,14 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 
 | # | Question | Owner | Needed by |
 | --- | --- | --- | --- |
-| 1 | Does the StarMaster harness's rocker-box RJ-45 carry only the eight Nexus encoder pins, or also the serial lines the Astro Devices cable splits out? | Owner, at the scope | Before routing J2 |
+| 1 | **Closed (owner, 2026-12-09):** the StarMaster's RJ-45 carries only the eight Nexus encoder pins, no serial lines | — | — |
 | 2 | PRD updates: the hardware table rows for Encoder connectors (RJ-45, Nexus), Input protection (74LVC2G17 buffer), Indicator (fault LED) and Controls (BOOTSEL button); the build model (ADR 0007) | John (PM) / owner | Before E03 |
 | 3 | **Closed (2026-12-08):** the hardware interaction spec now lists the fault LED, the BOOTSEL button, the POWER, USB/DATA, HANDSET and GOTO labels, and the Pi bay's camera opening | — | — |
 | 4 | Hold-up capacitor part and size, from the measured dip (ADR 0003) | Schematic author, after the bench | Before layout |
 | 5 | Resolved (PRD v0.7; port C since removed by ADR 0011): no part differs between sheet instances | — | — |
 | 6 | Check the TP6 series resistor and the TP pad positions against the Pico 2 W schematic and Fig. 5; pick the plated-hole size | Schematic author | Before layout |
-| 7 | Board size and mounting holes come from the enclosure, which isn't designed yet | Owner | Before layout |
-| 8 | Open-collector encoders with 10 kΩ pull-ups on 1–2 m of cable limit edges to about 100 kHz. Confirm the StarMaster encoders are push-pull | Owner | Before N1/N2 bench |
+| 7 | Board size and mounting holes come from the enclosure, which will be 3D printed and isn't designed yet (owner, 2026-12-09) | Owner | Before layout |
+| 8 | **Closed (2026-12-09):** the encoders are US Digital S2-10000-250-IE-N-D. At 10,000 CPR their outputs drive both ways (±5 mA, 50 ns rise and fall; US Digital S2 and EM2 pages), so the open-collector edge limit doesn't apply. The 10 kΩ pull-ups stay: the guaranteed high level is only 2.0 V at −5 mA (3.5 V typical unloaded), about the buffer's highest switching threshold, and here the pull-up lifts the line instead of loading it. Bench check added | — | — |
 | 9 | **Settled (ADR 0009 decision 5):** keep-alive pulses only while POWER is attached, never on a laptop | — | — |
 | 10 | Phase 2 hooks, not built: a "dew mode" that uses the keep-alive resistors as a heater; conformal coating for dew | Owner | Phase 2 |
 | 11 | Review the buck inductor value (6.8–10 µH assumed, not 4.7 µH) against the TPS54302 datasheet design steps: ripple at 16 V in, Isat ≥ 3 A plus ripple | Schematic author | Before layout |
@@ -906,12 +907,12 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | 17 | Wrong-port indication with no phone: the fault LED is driven by hardware only, so the status LED (GP16) needs a distinct pattern for "wrong port". Which pattern, and does it name the port? | Sally (UX) / owner | With the firmware |
 | 18 | **Closed (2026-12-09): accepted, no part change.** At 9 V, U16's OVLO pin sits at about 1.8 V (≤ 1.92 V at 9.45 V), above the 0.5–1.5 V recommended range. TI support says the 1.5 V limit is there only to keep pin leakage low for resistor dividers, and that the pin works up to 5 V with the over-voltage function unaffected ([TI E2E, TPS25947](https://e2echina.ti.com/support/machine-translation/mt-power-management/f/mt-power-management-forum/851616/tps25947-ovlo/3125089), machine translation, read by the owner; same pin ratings and thresholds as the LM73100). Leakage can't matter here: U16 is meant to be open, and about 70 µA into the pin would be needed to close it. TI's Figure 8-10 holds OVLO high to keep a path off, and its note asks only that the absolute maximum (6.5 V) is respected; the pin sees ≤ 5.02 V at the TVS1800's 24.7 V worst case. The TPS259470A has the same pin limits, so it would change nothing. | — | — |
 | 19 | **Moot (ADR 0011):** no CH334P | — | — |
-| 20 | TVS1800 guarantees ≤ 23.4 V only at 27 °C; at 125 °C, starting from VRWM, 24.7 V max at 35 A, over the TPS2121's 24 V. Accept (a 12 V battery lead rarely delivers a 35 A 8/20 µs surge, and N8 tops out at +40 °C ambient), or add margin (a small series resistance or PTC ahead of U9, or a 36 V-class priority switch)? | Owner | Before the schematic is frozen |
-| 21 | LM73100 is $1.08 each at qty 1 on 2026-12-08, not the ~$0.37–0.67 first seen: three cost ~$3.24. LM66200/TPS2116 for U10 and U17 would save ~$1.50, but they are 6 V absolute max, below U16's 6.21 V worst-case trip (v1.2.2), and lose U10's soft-start into the hold-up. Keep three LM73100s? | Owner, with ADR 0007's count | Before layout |
+| 20 | **Closed (owner, 2026-12-09): accepted.** The TVS1800 can reach 24.7 V, over the TPS2121's 24 V, only with a 35 A surge at 125 °C starting from VRWM. The maximum ambient is +40 °C (N8), and a 12 V battery lead rarely delivers such a surge | — | — |
+| 21 | **Closed (owner, 2026-12-09):** keep three LM73100s (~$3.24); no better part found. LM66200/TPS2116 would save ~$1.50 on U10 and U17, but they are 6 V absolute max, below U16's 6.21 V worst-case trip (v1.2.2), and lose U10's soft-start into the hold-up | — | — |
 | 22 | USB PD sink bulk-capacitance limit (cSnkBulkPd) against `VBUS_PWR`'s 10 µF plus `VIN_BUCK`'s bulk once U9 is on, and against the transient during the 5 → 9 V slew [ASSUMPTION: ≤ 100 µF allowed; confirm in USB PD R3.x] | Schematic author | Before the schematic |
 | 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged). **Answered 2026-12-09 from the Rev 2.0 datasheet:** ISET is 10.5 kΩ for 2 A, and a 9 V PDO below 2 A is skipped for the next lower voltage | Schematic author, Hynetek | Before the schematic |
 | 24 | **Closed (owner, 2026-12-08):** ADR 0009 decision 8 now says the HUSB238's D± pins are left unconnected; ADRs 0009/0010 name the TVS1800 in place of the SMBJ18A; ADR 0007 gives the $3.07 Economic PCBA fee | — | — |
-| 25 | ADR 0007 task, **done in v1.2.1:** 15 Extended types with a loading fee among the JLCPCB-placed parts, $9.20 a board at 5 boards and $3.07 at 15. Still to do: the owner sets ADR 0007's target number, and stock is rechecked at order time | Schematic author / owner | Before layout |
+| 25 | ADR 0007 task, **done in v1.2.1:** 15 Extended types with a loading fee among the JLCPCB-placed parts, $9.20 a board at 5 boards and $3.07 at 15. The owner's target is zero, which isn't reachable (2026-12-09), so the rule is as few as the guaranteed specs allow. Still to do: recheck stock at order time | Schematic author | At order time |
 | 26 | **Closed (2026-12-08):** GP17's series resistor is 100 Ω because of the Pi's fixed 1.8 kΩ GPIO3 pull-up (Raspberry Pi docs; R23/R24 on the Zero 2 W schematic). ADR 0002's pin table and rule 10 amended | — | — |
 | 27 | Pi bay socket: is the 8.5 mm C25503128 (stocked at LCSC) tall enough for the Pi to clear the parts beneath it? Also the enclosure's camera-cable opening | Schematic author / owner | Before layout |
 | 28 | Can the AO4407C (C469397) replace the AO4407A? Check its datasheet for the gate rating (±25 V needed), RDS(on) at VGS = −6 V and the pinout. Saves about $0.20 a board | Schematic author | Before layout |

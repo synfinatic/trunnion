@@ -22,11 +22,12 @@ StarMaster-style harnesses with Y-cables to the two encoders.
 
 ## Consequences
 
-- Existing Nexus/StarMaster cables plug straight in. Check whether the StarMaster rocker-box jack
-  also uses any pins for serial.
+- Existing Nexus/StarMaster cables plug straight in. The StarMaster rocker-box jack carries only
+  the eight encoder pins, no serial (owner, 2026-12-09).
 - The GPIO never sees 5 V, and the Schmitt inputs clean up slow edges on long cables (N1).
 - The filter keeps margin above N2's 1 MHz. Open-collector encoders with 10 kΩ pull-ups will be
-  slower; the bench check covers it.
+  slower. The reference scope's US Digital S2 encoders drive both ways, so this doesn't apply to
+  them.
 - The 220 Ω resistor limits current into the ESD array from a 6P4C RS-232 cable pushed into the
   8P8C jack by mistake (ADR 0002 rule 9): under about 40 mA at ±12 V, which the array and the
   encoder rail absorb indefinitely. It also limits ESD surge current. With the pull-up on the
