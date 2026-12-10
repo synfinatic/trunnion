@@ -1,7 +1,7 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.3
+version: 1.2.4
 status: final
 created: "2026-12-06"
 updated: "2026-12-09"
@@ -110,6 +110,10 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.4** (board outline, owner 2026-12-09): the board is a rectangle, target
+100 × 100 mm or less, and the 3D-printed enclosure is designed around it. The ports are grouped by
+edge (layout rule 0). No part, net or GPIO changes.
 
 **What changed in v1.2.3** (encoder signal margin, owner 2026-12-09):
 
@@ -712,6 +716,22 @@ prevent it.
 
 ## Layout rules that shape the schematic
 
+0. **Outline and port edges** (owner, 2026-12-09):
+   - The board is a rectangle, and the enclosure is designed around it. Target 100 × 100 mm or
+     less. JLCPCB's Economic PCBA limit for a single board, 470 × 500 mm, never binds; its low
+     2-layer board price stops at 100 × 100 mm. Get a quote for 4 layers.
+   - If it doesn't fit, make the board longer. Don't crowd the antenna or the power parts.
+
+   | Edge | What sits there |
+   | --- | --- |
+   | Rear, at the Pico's USB end | Barrel, "POWER", "USB/DATA" |
+   | Left, beside module pins 1–20 | A "HANDSET", B "GOTO" |
+   | Right | The Pi's 65 mm USB side (camera port) towards the rear, the encoder RJ-45 towards the front |
+   | Front, at the Pico's antenna end | Antenna, both LEDs, both buttons. No cables, and no metal connector in front of the antenna |
+
+   - Four M3 mounting holes, one near each corner and clear of the antenna keep-out.
+   - The right edge is the tightest: the Pi and the RJ-45 take about 81 of the 100 mm before holes
+     and clearances [ASSUMPTION: estimate, until the footprints are placed].
 1. **Antenna keep-out** (ADR 0002 rule 1; Pico 2 W datasheet §2.2.1):
    - Put the module at a board edge, with its 14 × 9 mm antenna keep-out at the end opposite the
      USB end.
@@ -777,8 +797,8 @@ prevent it.
     - Give Q2, the TPS2121 (up to 0.63 W) and the LM73100s the copper their datasheets ask for.
       No part should run hot. Keep the Pi's own heat (it runs warm when solving) away from the
       Pico.
-11. **Panel side:** the two buttons and the two LEDs share one edge that faces the enclosure's
-    panel, not inside the keep-out. Space the WiFi reset and BOOTSEL holes visibly apart and
+11. **Panel side:** the two buttons and the two LEDs share the front edge, beside the antenna
+    keep-out but not inside it. Space the WiFi reset and BOOTSEL holes visibly apart and
     label them.
 12. **Four USB-C openings** (ADR 0002 rule 7, ADR 0009, ADR 0011): A "HANDSET" and B "GOTO" on
     the left edge; "POWER" and "USB/DATA" at the USB end; plus an opening for the camera cable to
@@ -907,7 +927,7 @@ source without PD ("5 V source"), and a Mac. The PD checks need nothing else (AD
 | 4 | Hold-up capacitor part and size, from the measured dip (ADR 0003) | Schematic author, after the bench | Before layout |
 | 5 | Resolved (PRD v0.7; port C since removed by ADR 0011): no part differs between sheet instances | — | — |
 | 6 | Check the TP6 series resistor and the TP pad positions against the Pico 2 W schematic and Fig. 5; pick the plated-hole size | Schematic author | Before layout |
-| 7 | Board size and mounting holes come from the enclosure, which will be 3D printed and isn't designed yet (owner, 2026-12-09) | Owner | Before layout |
+| 7 | **Closed (owner, 2026-12-09):** the enclosure is designed around the board, not the other way round. The board is a rectangle, target 100 × 100 mm or less, with the ports grouped by edge and four M3 corner holes (layout rule 0) | — | — |
 | 8 | **Closed (2026-12-09):** the encoders are US Digital S2-10000-250-IE-N-D. At 10,000 CPR their outputs drive both ways (±5 mA, 50 ns rise and fall; US Digital S2 and EM2 pages), so the open-collector edge limit doesn't apply. The pull-ups stay, at 2.7 kΩ since v1.2.3: the guaranteed high level is only 2.0 V at −5 mA (3.5 V typical unloaded), about the buffer's highest switching threshold, and here the pull-up lifts the line instead of loading it. Bench check added | — | — |
 | 9 | **Settled (ADR 0009 decision 5):** keep-alive pulses only while POWER is attached, never on a laptop | — | — |
 | 10 | Phase 2 hooks, not built: a "dew mode" that uses the keep-alive resistors as a heater; conformal coating for dew | Owner | Phase 2 |
