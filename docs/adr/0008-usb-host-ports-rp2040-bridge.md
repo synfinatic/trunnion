@@ -1,6 +1,6 @@
 # 0008. USB host on ports B and C through an RP2040 bridge
 
-- Status: proposed
+- Status: superseded by 0011
 - Date: 2026-12-07
 - Requirements: F10, F12, F17, F19, N5, N9, D8, D11
 - Changes: ADR 0002 (rules 5–8, the GP5–GP11 pins, PIO use), ADR 0005 (port B enable pin),

@@ -8,6 +8,8 @@ feeds: OQ-2 (pinout, D8)
 sources:
   - docs/PRD.md
   - _bmad-output/initiative-phase1-wifi-gateway/prd-trunnion-phase1/prd-trunnion-phase1.md
+  - docs/adr/0002-pinout-pico2w-carrier.md
+  - docs/adr/0011-pi-bay-and-ttl-goto-port.md
 ---
 
 # Trunnion hardware interaction spec
@@ -61,11 +63,11 @@ Phase 2+ controls; it only reserves pins and connectors for them.
 | Audio guidance | Adopted (owner likes it): a tone that rises in pitch as the scope nears the target and a click when on target, so the eye stays at the eyepiece. Needs a small speaker or buzzer on one PWM pin, on whichever unit is chosen; volume and mute to be designed | 2 |
 | Smart handset | **Optional.** A handset with its own MCU runs its own UI and talks to the core over a versioned handset protocol. Observers who drive from SkySafari skip it. Dedicated phone apps can use the same protocol over WiFi (owner) | 2 |
 | Handset attachment | Either **docks directly onto the core unit** (board-to-board, "like Lego") to form one Nexus/Argo Navis-style unit for a stalk, which saves the handset's own enclosure, power and cable (lower COGS), or **connects by cable** for remote mounting (owner) | 2 |
-| eFinder | Trunnion talks to several devices at once (handset, eFinder, phone apps, SkySafari). Port count and processing budget must cover this. **Preferred link is USB-C**, as the Nexus eFinder uses with Nexus DSC Pro; it also has WiFi, apparently for SkySafari only. The eFinder is open source, so adding Trunnion support there may be practical (owner) | 3 |
+| eFinder | Trunnion talks to several devices at once (handset, eFinder, phone apps, SkySafari). Port count and processing budget must cover this. **Integrated: a Pi Zero 2 W in a bay inside the box (ADR 0011)**; an external eFinder Lite still works over WiFi (LX200 on TCP 4060). The eFinder is open source, so adding Trunnion support there may be practical (owner) | 3 |
 | Links to handsets and apps | **WiFi plus a wired connection now; Bluetooth LE later, only if people ask.** The CYW43439 supports BLE, so no hardware change is needed to add it. Reasons: SkySafari and similar apps do not talk BLE; crowded star parties risk WiFi/BLE interference; when a device needs a power bank anyway, a cable carrying power and reliable comms beats wireless (owner) | 2 |
-| Wired handset link | **USB-C socket carrying serial, not USB (owner).** 4 lines over any USB 2.0 C-to-C cable: 5 V, GND, UART TX and RX on the data pins. Cheap socket and cable, glove-friendly, reversible, handset firmware can stay in Go. A wrong plug must be harmless: the core enables 5 V only after it detects a handset through the CC resistor, and blocks back-feed from a power bank. A charge-only cable (no data wires) gives a clear "no data link" on the handset, never silence. Docking carries the same 4 signals on pogo pins. Socket placement is decided by wiring and routing, not confusion: insertion is once per session (owner). **Wrong port (ADR 0008):** a handset in USB port B or C never enumerates, so the core cuts that port's power and shows a wrong-port pattern on the status LED; the handset's series resistors make this harmless. A USB device such as the eFinder in port A is detected by its D+ pull-up before the UART starts, and gets the same pattern | 2 |
-| eFinder link | **Wired, one cable, into a USB host port (B or C)** (power and LX200 data together; ADR 0008 replaced the earlier Pi UART patch on 2026-12-07). Trunnion speaks LX200 as one more protocol plug-in; the eFinder keeps its stock USB cable and gadget mode. The accessory port's 5 V output is sized for ~1 A [ASSUMPTION: Pi Zero 2W plus camera; measure], so the box's power input must cover the core plus an eFinder (owner) | 3 |
-| Accessory ports | **Three USB-C accessory ports (owner; ADR 0008).** Port A carries TTL serial for a handset; a docked handset uses its signals on pogo pins. Ports B and C are USB host ports, through an RP2040 bridge, for an eFinder or a USB GoTo controller. Each port has its own switched and current-limited 5 V output sized for ~1 A and CC detect. The power input must cover the core plus both ports [ASSUMPTION: ~1.5 A from a power bank in the worst case] | 2–3 |
+| Wired handset link | **USB-C socket carrying serial, not USB (owner).** 4 lines over any USB 2.0 C-to-C cable: 5 V, GND, UART TX and RX on the data pins. Cheap socket and cable, glove-friendly, reversible, handset firmware can stay in Go. A wrong plug must be harmless: the core enables 5 V only after it detects a handset through the CC resistor, and blocks back-feed from a power bank. A charge-only cable (no data wires) gives a clear "no data link" on the handset, never silence. Docking carries the same 4 signals on pogo pins. Socket placement is decided by wiring and routing, not confusion: insertion is once per session (owner). **Wrong port (ADR 0011):** both ports carry TTL serial, so a handset in GOTO or a GoTo controller in HANDSET is electrically harmless; the firmware sees the wrong protocol and shows a wrong-port pattern on the status LED [ASSUMPTION: protocol detection is firmware's to design]. A USB device in port A or B is detected by its D+ pull-up before the UART starts, and gets the same pattern | 2 |
+| eFinder link | **Inside the box, in the Pi bay (owner, 2026-12-08; ADR 0011).** A Raspberry Pi Zero 2 W, radio off, sits face down on a 2×20 header and talks to the core over 3.3 V TTL serial. A USB camera the observer may already own, such as a ZWO ASI120MM-S or Mini, plugs into the Pi and runs up to the tube; only the camera cable is long. This saves the eFinder's own box, display, controls and power supply. The bay's 5 V is switched and current-limited (~1.2 A) [ASSUMPTION: Pi plus camera ~1 A; measure], and the core asks the Pi to shut down before it cuts power. Trunnion speaks LX200 as one more protocol plug-in. An external eFinder Lite mk2 connects over WiFi (10.0.0.1:4060). Superseded: ADR 0008's USB host port (2026-12-07) and the earlier Pi UART patch on an accessory port | 3 |
+| Accessory ports | **Two USB-C accessory ports, both TTL serial (owner; ADR 0011).** Port A "HANDSET" for a handset; a docked handset uses its signals on pogo pins. Port B "GOTO" for an open GoTo controller: ScopeDog mk3 wired from its Pi UART, or OnStepX on a spare `SERIAL_x` port, LX200 at 9600. SiTech and ServoCAT are not supported. Each port has its own switched, current-limited 5 V output sized for ~1 A, CC detect and a fault flag. An RS-232 device uses a MAX3232 dongle (D13). The power input must cover the core, both ports and the Pi bay [ASSUMPTION: ~2 A in the worst case, so 9 V PD, a 3 A bank or the barrel] | 2–3 |
 | Time and site | **GPS lives in the handset, not the core (owner)**, so its cost falls only on observers who use features that need it. The core keeps time and site as a service fed by whichever source is connected: SkySafari's "Set Time and Location" on connect (LX200 set commands), the handset's GPS, an eFinder (own GPS dongle, LX200 set commands), or the phone web page. The core has no battery-backed clock, so it starts each session without time and says so | 1.5 / 2 |
 | Alignment without a handset | SkySafari on LX200 or Alpaca sends a sync when the observer taps Align; the core records each sync as an alignment point and fits its own model. Nexus DSC users align this way today | 1.5 |
 | Session log | Later: export what was observed as OAL (DeepSkyLog, SkySafari) | 2+ |
@@ -111,6 +113,11 @@ browsing, filters, list stepping and the hold-and-sweep horizon capture.
       (F17). [ASSUMPTION: the reset button is recessed and needs a long hold, so a bump in the dark
       cannot wipe
       WiFi settings.]
+- [x] Openings and labels on the box (ADR 0002, ADR 0009, ADR 0011): four USB-C sockets labelled
+      "HANDSET", "GOTO", "POWER" (9 V PD) and "USB/DATA"; an opening for the Pi bay's camera
+      cable; the dim red fault LED beside the status LED; recessed WiFi reset and BOOTSEL buttons,
+      spaced apart and labelled. POWER and USB/DATA are easy to mix up, so the labels and manual
+      must make the difference obvious.
 - [ ] Display type (D5).
 
 ## Hardware inventory for the pinout
@@ -118,10 +125,8 @@ browsing, filters, list stepping and the hold-and-sweep horizon capture.
 
 Pin numbers are in the pinout ADR,
 [docs/adr/0002-pinout-pico2w-carrier.md](../../../docs/adr/0002-pinout-pico2w-carrier.md) (OQ-2).
-Port A gets UART0; UART1 links to the RP2040 bridge that serves ports B and C (ADR 0008). The
-core has no GPS. The Pico
-2 W has about 26 usable GPIO (GP23–25 and
-GP29 serve the CYW43 radio and VSYS sensing).
+Port A gets UART0, the Pi bay UART1, and port B a PIO UART (ADR 0011). The core has no GPS. The
+Pico 2 W has about 26 usable GPIO (GP23–25 and GP29 serve the CYW43 radio and VSYS sensing).
 
 | Component | Phase | Signals | GPIO | Lives on |
 | --- | --- | --- | --- | --- |
@@ -132,18 +137,17 @@ GP29 serve the CYW43 radio and VSYS sensing).
 | Power-bank keep-alive load | 1 | Output | 1 | Core |
 | BOOTSEL reachable (F17) | 1 | Module's QSPI_SS, not a GPIO | 0 | Core |
 | GPS (F13) | 2 | Handset UART | 0 | **Handset**, not the core (owner) |
-| Accessory port A | 2 | UART0 TX/RX, 5 V enable, CC detect | 4 | Core |
-| USB bridge for ports B and C (ADR 0008): RP2040 and hub; CC detect on B and C is read by the RP2040 | 2–3 | UART1 link TX/RX/RTS, SWD ×2, RUN | 6 | Core |
-| Accessory ports B and C, USB host (port C kept for a later GoTo unit, takes any USB accessory) | 2–3 | 5 V enable ×2 | 2 | Core |
-| Power input CC1/CC2 read: the power bank's advertised current (default, 1.5 A, 3 A), to warn when it cannot feed an eFinder (owner) | 2 | ADC ×2 | 2 | Core |
-| 5 V fault flag per port (owner): the load switch reports a trip, so the observer is told "port B overloaded" | 2 | Input ×3 | 3 | Core |
-| I2C expansion header | reserve | SDA/SCL | 2 | Core |
-| **Total** | | | **26** | No spares: GP10 took port B's enable so GP11 could carry link RTS (ADR 0008). More inputs later: an I2C expander on the header |
+| Accessory port A "HANDSET" | 2 | UART0 TX/RX, CC detect, 5 V enable, fault flag (owner: the observer is told "port A overloaded") | 5 | Core |
+| Accessory port B "GOTO" (ADR 0011) | 2–3 | PIO UART TX/RX, CC detect, 5 V enable, fault flag | 5 | Core |
+| Pi bay for the integrated eFinder (ADR 0011) | 3 | UART1 TX/RX, 5 V enable, shutdown request, Pi running. Its fault flag lights the fault LED only | 5 | Core |
+| POWER port hub link on D+/D− for the deferred D14 hub (ADR 0009) | later | PIO UART TX/RX | 2 | Core |
+| I2C0: the POWER port's PD trigger (the source's contract, to warn when it cannot feed the accessories), two voltage monitors, expansion header | 1 | SDA/SCL | 2 | Core |
+| **Total** | | | **26** | No spares. More inputs later: an I2C expander on the header |
 
 Not on the core: display, knob, keypad, buttons, buzzer for audio guidance, GPS. They live on the handset.
-Port C exists because a GoTo accessory (deferred, owner) would make three accessories: a handset, an
-eFinder and a motor unit. A GoTo unit brings its own motor power and may power the core through the
-12 V input; it never draws motor current from a port.
+Three accessories can run at once: a handset on HANDSET, a GoTo controller on GOTO and the
+eFinder in the Pi bay. A GoTo unit brings its own motor power and may power the core through the
+barrel input; it never draws motor current from a port.
 
 ## Open items
 <!-- open -->
@@ -153,7 +157,7 @@ eFinder and a motor unit. A GoTo unit brings its own motor power and may power t
 | Scope change: on-device catalog, sites, horizon and cloud masks | John (PM) | Source PRD lists catalogs as never on the device and assumes SkySafari picks targets |
 | Catalog data license (e.g. OpenNGC) against GPL firmware | Owner | Check before shipping a database |
 | Compute and RAM benchmark in the E01 TinyGo spike: double-precision alt/az transforms per second, a filter pass over ~13,000 objects, free RAM with WiFi and 4 clients, second-core use. Bad numbers trigger the plain-C fallback | John (PM) | **Decided by the owner.** John adds it to E01 in the initiative PRD |
-| eFinder link. Facts from [eFinder Lite mk2](https://github.com/AstroKeith/eFinder_Lite_mk2) (Python on a Raspberry Pi Zero 2W, not MicroPython): the **Nexus is the USB host and powers the eFinder**; the Pi is a USB serial gadget (`/dev/ttyGS0`, 115200). Protocol is plain LX200: `:P#`/`:U#` precision, `:Gt# :Gg# :GL# :GC# :GG#` site and time, `:GW#` alignment status, `:GR# :GD#` position, `:Sr…# :Sd…# :CM#` sync, `:MS#` goto. WiFi fallback connects to `10.0.0.1:4060`. mk1 used a Pi hardware UART instead of USB. Repo has **no license file** (tetra3 has its own): interoperate, never copy code. Options: (a) WiFi: Trunnion answers LX200 on 10.0.0.1:4060, no eFinder change; (b) wired: Pi UART to the USB-C serial accessory port, small eFinder config change, port must supply ~1 A at 5 V [ASSUMPTION: Pi Zero 2W plus camera draw]; (c) USB host on the Pico, hard: its one USB port is power and flashing, PIO-USB host is C-only | Owner | **Superseded 2026-12-07 by ADR 0008:** a stock USB cable into a USB host port (B or C), no eFinder UART patch. **Earlier decision (owner): (b).** One cable carries power and data, since the eFinder needs ~1 A at 5 V either way; the eFinder side is a small patch to its open-source code. (a) WiFi costs no pins and may come free with LX200 on port 4060; (c) not planned |
+| eFinder link. Facts from [eFinder Lite mk2](https://github.com/AstroKeith/eFinder_Lite_mk2) (Python on a Raspberry Pi Zero 2W, not MicroPython): the **Nexus is the USB host and powers the eFinder**; the Pi is a USB serial gadget (`/dev/ttyGS0`, 115200). Protocol is plain LX200: `:P#`/`:U#` precision, `:Gt# :Gg# :GL# :GC# :GG#` site and time, `:GW#` alignment status, `:GR# :GD#` position, `:Sr…# :Sd…# :CM#` sync, `:MS#` goto. WiFi fallback connects to `10.0.0.1:4060`. mk1 used a Pi hardware UART instead of USB. Repo has **no license file** (tetra3 has its own): interoperate, never copy code. Options: (a) WiFi: Trunnion answers LX200 on 10.0.0.1:4060, no eFinder change; (b) wired: Pi UART to the USB-C serial accessory port, small eFinder config change, port must supply ~1 A at 5 V [ASSUMPTION: Pi Zero 2W plus camera draw]; (c) USB host on the Pico, hard: its one USB port is power and flashing, PIO-USB host is C-only | Owner | **Superseded 2026-12-08 by ADR 0011:** the eFinder's Pi moves into a bay inside the box on a TTL UART, with a USB camera; an external eFinder uses (a) WiFi. **Earlier, 2026-12-07, ADR 0008:** a stock USB cable into a USB host port (B or C), no eFinder UART patch. **Earlier decision (owner): (b).** One cable carries power and data, since the eFinder needs ~1 A at 5 V either way; the eFinder side is a small patch to its open-source code. (a) WiFi costs no pins and may come free with LX200 on port 4060; (c) not planned |
 | SkySafari alignment bench checks: (1) does SkySafari also apply its own local offset near the align target, correcting twice; (2) the core's rule for starting a new alignment, since a sync has no such signal; (3) does native Alpaca send site and time as LX200 does | Winston / bench | Before Phase 1.5 alignment work |
 | LX200 vs Alpaca-first (OQ-1): LX200 now serves the eFinder and handset-less alignment | John (PM) | Reweigh OQ-1 |
 | `.skylist` format | Owner | Undocumented; work from real exported files |
