@@ -1,10 +1,10 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.0
+version: 1.2.1
 status: final
 created: "2026-12-06"
-updated: "2026-12-08"
+updated: "2026-12-09"
 parent: initiative-phase1-wifi-gateway
 sources:
   - "docs/PRD.md (v0.14)"
@@ -408,7 +408,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | Block | Choice | Runner-up | Why | JLCPCB / LCSC | Fits |
 | --- | --- | --- | --- | --- | --- |
 | Module | Raspberry Pi Pico 2 W, castellated | Same module on two 1×20 sockets | Owner. Pads plus plated holes reach TP1–TP3 and TP6. Nothing to work loose in the cold | Bought separately (C42394205 exists, Ext) | builder |
-| USB-C receptacles (J1, J6 and ports A/B) | HRO TYPE-C-31-M-12, 16-pin USB 2.0 | GCT USB4105-GF-A | Stocked in depth. Stock KiCad footprint. One part for all four | C165948, Ext, ~125k. USB4105: C3020560, 0 stock | JLC |
+| USB-C receptacles (J1, J6 and ports A/B) | HRO TYPE-C-31-M-12, 16-pin USB 2.0 | GCT USB4105-GF-A | Stocked in depth. Stock KiCad footprint. One part for all four. SMT signal pins with through-board shell tabs. **Any substitute must have through-board shell tabs and a rating of ≥ 10,000 mating cycles** (layout rule 12) | C165948, Ext, ~125k. USB4105: C3020560, 0 stock | JLC |
 | PD trigger (U15) | Hynetek HUSB238_002DD, DFN-10. 9 V by 6.04 kΩ VSET; I2C 0x08; falls back to the next lower PDO when 9 V isn't offered. D+/D− (pins 2/3) left unconnected | Diodes AP33772SDKZ-13-FA02 (I2C 0x52, VSEL 82 kΩ): **0 in stock** | Resistor-set voltage that works with no firmware (N5) and an I2C report of the contract and Type-C current (F19). VIN 30 V, CC 25 V absolute max. CH224Q rejected: drives QC voltages on D±. HUSB238A rejected: no resistor-set voltage in I2C mode | C7471904, Ext, 9,816, $0.588 | JLC |
 | Priority switch (U9) | TI TPS2121RUXR, VQFN-HR-12, 4.5 A, priority via PR1 | LTC4417-class 36 V switch with external FETs (~$4–5 more) | ADR 0009 decision 2. Reverse blocking both ways, current limit, ST pin. IN1/IN2/OUT 24 V absolute max, so the barrel TVS must clamp below 24 V | C485916, Ext, 18,078, $0.852 | JLC |
 | Ideal diodes (U10 core, U16 POWER 5 V with OVP, U17 USB/DATA) | TI LM73100RPWR, 5.5 A, 28 V absolute max, OVLO pin (1.183–1.223 V), dVdt soft-start, reverse block in ≤ 1 µs, RON ≤ 44.85 mΩ | U16: TPS259470A (C3662799, Ext, ~$1.3) or AW32901 (fixed 5.83–6.07 V trip, no reverse block, C407920). U10/U17: LM66200 (C3235556) or TPS2116 (C3235557), 2.5 A, 6 V absolute max | One part does over-voltage cut-off, ideal diode and soft-start, so ADR 0009's "OVP switch then ideal diode" is one package and the hold-up keeps an inrush limit. One type in three places. The LM66100 (1.5 A absolute max) can't carry the 2–3 A POWER fallback. See open question 18 on the OVLO pin at 9 V | C3210761, Ext, 13,155, $1.079 | JLC |
@@ -736,7 +736,14 @@ prevent it.
     label them.
 12. **Four USB-C openings** (ADR 0002 rule 7, ADR 0009, ADR 0011): A "HANDSET" and B "GOTO" on
     the left edge; "POWER" and "USB/DATA" at the USB end; plus an opening for the camera cable to
-    the Pi's OTG port.
+    the Pi's OTG port. The sockets get plugged in the dark with gloves on, so (owner, 2026-12-09):
+    - **Solder the shell tabs.** All four through-board tabs on each socket must be soldered; they
+      carry the plugging and side loads. Add solder-paste openings for the tab slots to the
+      footprint. The builder checks every tab and tops it up with an iron.
+    - **The enclosure takes the side load.** Each opening fits closely around the plug body, with
+      a chamfered lead-in to guide it, and a support holds the board right behind each socket.
+    - **No weaker substitutes.** A replacement socket has through-board shell tabs and a rating
+      of at least 10,000 mating cycles. Never fit a fully surface-mount socket.
 13. **Silkscreen (CERN-OHL-S §4):**
     - the source location `https://github.com/synfinatic/trunnion`,
     - "CERN-OHL-S-2.0",
@@ -758,7 +765,8 @@ prevent it.
   - Module symbol: `MCU_Module:RaspberryPi_Pico_W_Extensive` (check that it exposes the TP pins;
     otherwise draw a project symbol). There is no symbol named Pico 2 W; the 40-pin pinout is the
     same.
-  - USB-C: `Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12` (four uses)
+  - USB-C: `Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12` (four uses). Its shell
+    slots have no solder-paste openings, so use a project copy that adds them (layout rule 12).
   - Barrel: `Connector_BarrelJack:BarrelJack_Horizontal`. Check its pads against the XKB
     DC-005-5A-2.0 drawing.
   - Qwiic: `Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal`. Header:
@@ -880,3 +888,4 @@ several power banks with and without PD.
 | 25 | ADR 0007 task: count the Extended types from the full BOM (about 23 here after ADR 0011, estimate), look for Basic or Preferred Extended substitutes (none of the new parts is Preferred on 2026-12-08), and report loading fees at 5 and 15 boards | Schematic author / owner | Before layout |
 | 26 | **Closed (2026-12-08):** GP17's series resistor is 100 Ω because of the Pi's fixed 1.8 kΩ GPIO3 pull-up (Raspberry Pi docs; R23/R24 on the Zero 2 W schematic). ADR 0002's pin table and rule 10 amended | — | — |
 | 27 | Pi bay socket: a 2×20 female part tall enough for the Pi to clear the parts beneath it, and whether LCSC stocks it or the builder buys it; the enclosure's camera-cable opening | Schematic author / owner | Before layout |
+| 28 | USB-C socket shell tabs (layout rule 12): read the TYPE-C-31-M-12 datasheet for side-load strength, tab length and recommended board thickness, and ask JLCPCB whether paste openings on the tab slots fill them in Economic PCBA reflow | Schematic author, JLCPCB | Before layout |
