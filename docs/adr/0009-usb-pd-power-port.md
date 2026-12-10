@@ -18,6 +18,8 @@
 - Revised 2026-12-09 (owner): the trigger's current setting is 2 A, so POWER has two outcomes, 9 V
   or 5 V, and firmware never changes the choice. The manual recommends a PD bank of 20 W or more,
   and the bench checks need three ordinary sources.
+- Revised 2026-12-09 with the carrier design v1.2.5 (owner): POWER's priority threshold is about
+  6.5 V, was about 7 V (decision 2).
 
 ## Context
 
@@ -103,7 +105,7 @@ powers the board when nothing else does.
    carrier design already uses on the 5 V rail) feeds the buck's input. Its first input is POWER
    VBUS; its second is the 12 V barrel after its reverse-polarity protection.
    - **POWER wins only at PD voltage.** The priority threshold (a divider on the first input) is
-     set at about 7 V. A 9 V PD contract wins even though the battery's voltage is higher; a bank
+     set at about 6.5 V. A 9 V PD contract wins even though the battery's voltage is higher; a bank
      at 5 V (no PD, decision 3) does not, so the barrel keeps the buck running.
    - **Automatic fallback.** If the bank dies or is unplugged, the switch moves to the barrel. The
      core rides through the change on its hold-up (ADR 0003). When a bank is plugged in, VBUS
