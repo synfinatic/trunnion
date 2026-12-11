@@ -213,7 +213,9 @@ inside the N9 margin (*estimate*). Check JLCPCB stock for each part before layou
   battery to run the core unplugs the bank.
 - Normal running uses 3 of 12 PIO state machines; with the hub link, 5 (PIO2 transmit and
   receive).
-- Bench checks before layout:
+- Before layout: confirm that the PD source used for the bench checks offers 9 V at 2 A or more
+  (issue #20).
+- Bench checks on the first assembled boards (issue #21):
   - Three sources are enough: a USB-C PD bank or charger of 20 W or more, a plain 5 V USB source
     without PD, and a Mac. This doesn't prove every bank works; the manual names the one tested.
   - **PD source on POWER:** the contract is 9 V; every port holds its voltage at 2 A of accessory

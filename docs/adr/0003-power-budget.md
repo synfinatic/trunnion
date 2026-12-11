@@ -13,8 +13,8 @@ The core and its accessories share one 5 V supply. ADR 0002 gave each accessory 
 current-limited 5 V output sized for about 1 A, and the core reads the power input's CC lines to
 learn what a power bank can supply. It left open how the loads share the input.
 
-Estimated draw at 5 V. None of this is measured; the eFinder figure matters most and is checked on
-the bench before layout.
+Estimated draw at 5 V. None of this is measured; the eFinder figure matters most and is measured
+before the schematic (issue #19).
 
 | Load | Typical | Peak | Notes |
 | --- | --- | --- | --- |
@@ -101,7 +101,8 @@ safer of the two. This replaces ADR 0002's statement that capacity is unknown on
 - The encoders need at least 4.5 V. From a bank under 2 A of load the rail can sag to about
   4.8 V; a Schottky (0.3–0.4 V) would leave about 4.45 V, below that minimum. The ideal diode keeps
   the encoders at about 4.75 V or more. From the 12 V input the rail sits at 5.1–5.2 V.
-- Bench checks before layout: the eFinder's real draw (boot and solving), the rail voltage at each
-  port at 2 A from USB and from 12 V, and the dip when a port turns on.
+- Before the schematic: measure the eFinder's real draw, boot and solving (issue #19).
+- Bench checks on the first assembled boards (issue #21): the rail voltage at each port at 2 A from
+  USB and from 12 V, and the dip when a port turns on.
 - Revisit and add USB PD if measured draw exceeds 3 A, a later accessory needs more, or users
   report brownouts that a 12 V battery does not fix. That would be a board revision.
