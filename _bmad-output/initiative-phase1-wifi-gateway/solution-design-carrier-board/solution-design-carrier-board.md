@@ -119,8 +119,8 @@ GPIO changes:
 | Item | v1.2.5 | v1.2.6 | Reason |
 | --- | --- | --- | --- |
 | Buck inductor | 6.8–10 µH, not chosen | 10 µH, C705343 | Keeps the peak current under the buck's lowest current limit at 3 A |
-| Hold-up capacitor | ~2 mF, not chosen | Four 470 µF 10 V polymers, C5246516 | About 4 ms of ride-through for the core |
-| U10 dVdt | 22 nF | 33 nF (Basic) | Inrush at the capacitors' +20 % tolerance: 278 mA instead of 417 mA |
+| Hold-up capacitor | ~2 mF, not chosen | Two 1500 µF 10 V polymers, C22395161 | At least 5 ms of ride-through for the core, even at −20 % tolerance |
+| U10 dVdt | 22 nF | 100 nF (Basic) | Keeps worst-case inrush into the two capacitors at about 150 mA |
 | BOOTSEL series resistor | 1 kΩ | None | The module already has one |
 | Pico footprint | Hole size open | 0.9 mm holes, plus four clearance slots | The module sits flat over its USB shell's solder bumps (ADR 0004) |
 | Pi bay | Socket height open | 8.5 mm socket, two 11 mm standoffs, parts ≤ 5 mm beneath | About 11 mm between the board and the Pi |
@@ -405,7 +405,7 @@ hold-up capacitor; ports A and B and the Pi bay draw from `+5V_RAIL` through the
 | `VIN_BARREL` | J3, after AO4407A and a TVS1800 | TPS2121 IN2, U18 INA226 (barrel sense) | 7–16 V. The INA226 reads here, ahead of the switch, so it sees a battery whichever source runs the buck |
 | `VIN_BUCK` | TPS2121 OUT | TPS54302 VIN | 9 V PD, barrel, or POWER's 5 V passed through (TPS2121 Table 9-3). 47 µF + 2 × 10 µF carry the buck through U9's fast switchover (5 µs typical) |
 | `+5V_RAIL` | TPS54302 output (5.15 V), U16 out, U17 out | ports A/B and Pi bay TPS2553s, keep-alive load, U10 LM73100, U19 INA226 (rail sense) | Buck output is the rail; no diode on it (ADR 0009). Each LM73100 blocks back-feed into its source |
-| `+5V_CORE` | U10 LM73100 | Pico VSYS pin 39, encoder TPS2553 | Hold-up capacitors here (4 × 470 µF, 1.88 mF). U10's soft-start limits inrush into it from any source |
+| `+5V_CORE` | U10 LM73100 | Pico VSYS pin 39, encoder TPS2553 | Hold-up capacitors here (2 × 1500 µF, 3.0 mF). U10's soft-start limits inrush into it from any source |
 | `+3V3` | Pico RT6154 (pin 36) | buffers, pull-ups (incl. I2C0), LEDs, I2C TPS2553, INA226 VS ×2, POWER link ESD rail | Keep under 300 mA (Pico datasheet) |
 | `+5V_PI` | U21 TPS2553 (Pi bay) from `+5V_RAIL` | Pi header J7 pins 2 and 4 | Off until GP11 goes high. The Pi's 3.3 V pins 1 and 17 stay unconnected: the two 3.3 V rails never join (ADR 0002 rule 10) |
 
@@ -504,7 +504,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | `VIN_BUCK` bulk | 47 µF ±20 %, 35 V polymer, 6.3 × 6 mm, −55 to +105 °C (AISHI SVZ1VM470E06E00RAXXX) | KNSCHA 47 µF 35 V electrolytic (C2836440, Ext, 275,822, $0.033): cheaper, but its ESR rises in the cold. No Basic 47 µF part is rated above 10 V | Carries the buck through U9's fast switchover. Polymer keeps its ESR at −10 °C (N8). With the ceramics and J6's 4.7 µF, POWER sees at most ~86 µF, under USB PD's 100 µF (question 22) | C721322, Ext, 40,230, $0.075 | JLC |
 | `VIN_BUCK` ceramics (×2) | 10 µF 50 V X5R, 1206 | — | The buck's input ceramics | C13585, **Basic**, $0.073 | JLC |
 | VBUS capacitor at J6 and J1 | 4.7 µF 50 V X7R, 1206 | 10 µF: over USB's 10 µF attach limit with its tolerance | Local bypass within the attach limit | C29823, **Basic**, $0.056 | JLC |
-| Hold-up capacitors (×4) | 470 µF ±20 %, 10 V polymer, 6.3 × 7.7 mm, 32 mΩ (HV1A477M0607PZ) | Aluminium electrolytic | 1.88 mF holds the core for ~4.2 ms at 450 mA with 1 V of droop, 3.3 ms at −20 %. Polymer keeps its ESR and capacitance at −10 °C (N8). Leakage ≤ 940 µA each | C5246516, Ext, 11,469, $0.18 each | JLC |
+| Hold-up capacitors (×2) | 1500 µF ±20 %, 10 V polymer, 10 mm can, 12.5 mm tall at most, 10 mΩ (Yunxing SPT1AM152G12TRVZC) | Two 1000 µF 10 V polymers (C54321570, 1,731): 4.4 ms. No datasheet found, so compare the pads first | 3.0 mF holds the core for ~6.7 ms at 450 mA with 1 V of droop, 5.3 ms at −20 %. Two surface-mount cans cost less than five 470 µF ones, and JLCPCB places them (owner). Polymer keeps its ESR and capacitance at −10 °C (N8). Leakage ≤ 3 mA each | C22395161, Ext, 608, $0.22 each | JLC |
 | ESD arrays (J1 data/CC, POWER D±, each port, encoders) | SRV05-4, SOT-23-6 | ST USBLC6-2SC6 | One part per 4-signal group. On ports A and B it guards TX, RX and CC. On POWER it guards the two link lines, rail on `+3V3` | C384887, Ext. Confirm ≤ 5 pF (USB full speed) | JLC |
 | Current-limited switch (×5) | TI TPS2553DDBVR, called TPS2553 in this document; 2.7–6.5 V, 7 V absolute max, ≤ 135 mΩ over temperature | TI TPS2553DBVR (C55266, $0.540) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking. Holds a constant current in overload | C521201, Ext, 13,301, $0.197 | JLC |
 | Port series resistors (×4) | 330 Ω, 0805, on both ports | 220 Ω | Meets ADR 0002 rule 6's 220 Ω minimum on GOTO: a ±12 V RS-232 line puts under 35 mA into the clamp. One value on both ports keeps the two sheet instances identical. 0805 as for the encoders | Basic | JLC |
@@ -548,7 +548,7 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 | LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 20 kΩ + 20 kΩ over 10 kΩ, 1 % | Opens at 5.82–6.21 V: above vSafe5V's 5.5 V, below the TPS2553's 6.5 V recommended maximum. Closes again at 5.29–5.67 V, so a source at 5.25 V or less always reconnects after a spike | SNOSDC0A, OVLO rising 1.183–1.223 V, falling 1.076–1.116 V |
 | LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above 5.82–6.21 V | SNOSDC0A |
 | LM73100 U10 (core) | OVLO | to GND | Ideal diode and soft-start only; 0 V never reaches the cut-off threshold | SNOSDC0A Figure 8-10 ties OVLO to GND the same way |
-| LM73100 U10 | dVdt capacitor | 33 nF (C21117, Basic) in series with 100 Ω (C22775) | ~115 mA typical into 1.88 mF; 278 mA worst case with the capacitors at +20 %; ramp up to ~170 ms. Leaves room for the core inside USB PD's 500 mA standby limit | SNOSDC0A §7.3.4.1 (100 Ω advised above 10 nF) |
+| LM73100 U10 | dVdt capacitor | 100 nF 50 V X7R (C14663, Basic) in series with 100 Ω (C22775) | ~60 mA typical into 3.0 mF; ~150 mA worst case with the capacitors at +20 %; ramp up to ~520 ms. Leaves room for the core inside USB PD's 500 mA standby limit | SNOSDC0A §7.3.4.1 (100 Ω advised above 10 nF) |
 | LM73100 U16, U17 | dVdt capacitor | from the datasheet equation at the schematic | Rail ramp within a bank's or laptop's inrush tolerance | SNOSDC0A |
 | HUSB238 U15 | VSET | 4.7 kΩ + 1 kΩ + 330 Ω = 6.03 kΩ | 9 V request | HUSB238 Table 5 (6.04 kΩ = 9 V) |
 | HUSB238 U15 | ISET | 10 kΩ + 510 Ω = 10.51 kΩ | 2 A. Covers the buck's ~1.9 A at 9 V; an 18 W (9 V / 2 A) bank qualifies. The chip skips a 9 V offer below 2 A (such as 9 V / 1.67 A) and the box runs at 5 V (ADR 0009 decision 1) | HUSB238 Table 6 (10.5 kΩ = 2 A); "RDO determination" |
@@ -558,7 +558,7 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 Notes on the power path:
 
 - **During the 5 → 9 V change**, U16 passes up to its trip voltage (≤ 6.21 V) onto
-  `+5V_RAIL` for a few tens of µs. The TPS2553s (6.5 V) and U10 (28 V) tolerate it; the 1.88 mF hold-up
+  `+5V_RAIL` for a few tens of µs. The TPS2553s (6.5 V) and U10 (28 V) tolerate it; the 3.0 mF hold-up
   behind U10 keeps `+5V_CORE`, and so Pico VSYS (5.5 V max), near 5.2 V. PD slews at ≤ 30
   mV/µs (USB PD R3.0). At that rate the rail spends about 25 µs above 5.5 V, including U16's
   1.1 µs response; a slower source takes longer. Bench check below.
@@ -667,8 +667,8 @@ not fitted at assembly.
 | U19 INA226 (rail) | VBUS, IN+, IN− | `+5V_RAIL`, tapped at the node feeding the port switches | Voltage only (ADR 0010) |
 | U19 | A1 / A0 | `I2C_SCL` / `I2C_SCL` | 0x4F |
 | U19 | SDA / SCL, VS, GND, ALERT | I2C0, `+3V3` with 100 nF, `GND`, NC | |
-| U10 LM73100 (core) | IN / OUT / OVLO | `+5V_RAIL` / `+5V_CORE` / GND | dVdt: 33 nF in series with 100 Ω to GND; sets inrush into the hold-up |
-| C_HOLD1–4 | | `+5V_CORE` → `GND`, 470 µF each | Test pad on `+5V_CORE` |
+| U10 LM73100 (core) | IN / OUT / OVLO | `+5V_RAIL` / `+5V_CORE` / GND | dVdt: 100 nF in series with 100 Ω to GND; sets inrush into the hold-up |
+| C_HOLD1–2 | | `+5V_CORE` → `GND`, 1500 µF each | Test pad on `+5V_CORE` |
 
 Pin names for the LM73100 (EN/UVLO, OVLO, dVdt, and any status pin) follow SNOSDC0A when the
 symbol is drawn [ASSUMPTION: EN/UVLO tied to IN for always-on].
@@ -970,7 +970,7 @@ meter that shows volts and amps, and a thermocouple thermometer with a small K-t
 | Barrel voltage reading | F20, ADR 0010 | Barrel 7 V to 16 V in 1 V steps against the DMM | U18 agrees within the DMM's stated accuracy plus the INA226's ±0.1 % + 7.5 mV |
 | Rail voltage reading | F19, ADR 0010 | PD source, then 5 V source, up to 2 A port load within the source's rating; compare U19 with a meter at the port switches | Within the INA226's limits; rail sag shows on the reading |
 | Barrel hot-plug spike | N7, TPS2121 rating | Plug a 16 V supply through 2 m of lead into J3; scope `VIN_BARREL` at U9 | Peak below 24 V |
-| Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from each source; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts, and the buck doesn't ring. The measured dip decides only whether fewer than four hold-up capacitors are enough |
+| Core ride-through | N10, ADR 0003 | Step a port from 0 to 1 A and short it, from each source; scope `+5V_RAIL` and `+5V_CORE` | No reset, no lost counts, and the buck doesn't ring. The measured dip decides only whether smaller hold-up capacitors are enough |
 | Port voltage under load | N7, ADR 0003, ADR 0009 | 12 V in, then a 9 V PD bank; 2 A total across the ports | Every port ≥ 4.75 V |
 | Same from a bank without PD | ADR 0003 | 5 V source on POWER, up to 2 A load within its rating | Record port voltages; encoders ≥ 4.5 V |
 | Hot-plug inrush | ADR 0009, USB | Bank on POWER, then laptop on USB/DATA, each with the 1 Ω resistor in its ground lead; scope across it. The source must float: a battery bank, or a laptop on its battery with nothing else attached | Bank doesn't trip; laptop doesn't flag over-current. After the first spike into the 4.7 µF, current stays under 500 mA until the firmware enables a load |
@@ -993,7 +993,7 @@ meter that shows volts and amps, and a thermocouple thermometer with a small K-t
 | 1 | **Closed (owner, 2026-12-09):** the StarMaster's RJ-45 carries only the eight Nexus encoder pins, no serial lines | — | — |
 | 2 | **Closed (owner, 2026-12-10):** PRD v0.17 updates the hardware table (encoder connector, input protection, 5 V on GPIO, controls, indicators) and adds the build model | — | — |
 | 3 | **Closed (2026-12-08):** the hardware interaction spec now lists the fault LED, the BOOTSEL button, the POWER, USB/DATA, HANDSET and GOTO labels, and the Pi bay's camera opening | — | — |
-| 4 | **Closed (owner, 2026-12-10):** four 470 µF 10 V polymers (C5246516), 1.88 mF, and 33 nF on U10's dVdt pin. The ride-through bench check decides only whether fewer are enough | — | — |
+| 4 | **Closed (owner, 2026-12-10):** two 1500 µF 10 V polymers (C22395161), 3.0 mF, and 100 nF on U10's dVdt pin. The ride-through bench check decides only whether less is enough. Only 608 were in stock, so recheck before layout | — | — |
 | 5 | Resolved (PRD v0.7; port C since removed by ADR 0011): no part differs between sheet instances | — | — |
 | 6 | **Closed (owner, 2026-12-10):** the Pico 2 W schematic has 1 kΩ (R11) between TP6 and the chip, so ours is removed. The TP positions match Fig. 5. Plated holes are 0.9 mm, and four clearance slots are added for the USB shell (ADR 0004) | — | — |
 | 7 | **Closed (owner, 2026-12-09):** the enclosure is designed around the board, not the other way round. The board is a rectangle, target 100 × 100 mm or less, with the ports grouped by edge and four M3 corner holes (layout rule 0) | — | — |

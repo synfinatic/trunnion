@@ -52,9 +52,10 @@ changes:
 1. **Hold-up for the core.** The core's supply (Pico VSYS and the encoder 5 V) is fed from the rail
    through an ideal diode (LM66100 class, ~$0.30, tens of mV drop), with a bulk capacitor after
    it. Not a Schottky: see the encoder margin under Consequences. A short dip on the rail (an
-   accessory's inrush, a load switch tripping) does not reset the core. The capacitor is sized at
-   layout from the measured dip. As an estimate, riding through about 5 ms at 450 mA with 1 V of
-   droop needs about 2 mF.
+   accessory's inrush, a load switch tripping) does not reset the core. As an
+   estimate, riding through about 5 ms at 450 mA with 1 V of droop needs about 2 mF. **Sized
+   2026-12-10 (owner):** two 1500 µF polymer capacitors, 3.0 mF, which give about 6.7 ms, or
+   5.3 ms at −20 % tolerance. The measured dip decides only whether less is enough.
 2. **Size the 7–16 V buck (N7) for 3 A out.** Use a synchronous buck chip rated for at least 18 V
    in (TPS54302, AP62300 or MP2315 class), with an inductor rated for 3 A or more, set for
    5.1–5.2 V out. The buck's output and USB 5 V are joined by a diode-OR. A 12 V scope battery is
