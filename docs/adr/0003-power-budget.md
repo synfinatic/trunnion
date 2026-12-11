@@ -1,6 +1,6 @@
 # 0003. Power budget: 3 A at 5 V, a 3 A buck for more, no USB PD
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: D12, F12, F15, F19, N6, N7, N10, D11
 - Superseded in part by ADR 0009 (2026-12-07): a separate USB-C power port asks for 9 V over USB
@@ -13,8 +13,8 @@ The core and its accessories share one 5 V supply. ADR 0002 gave each accessory 
 current-limited 5 V output sized for about 1 A, and the core reads the power input's CC lines to
 learn what a power bank can supply. It left open how the loads share the input.
 
-Estimated draw at 5 V. None of this is measured; the eFinder figure matters most and is checked on
-the bench before layout.
+Estimated draw at 5 V. None of this is measured; the eFinder figure matters most and is measured
+before the schematic (issue #19).
 
 | Load | Typical | Peak | Notes |
 | --- | --- | --- | --- |
@@ -52,9 +52,10 @@ changes:
 1. **Hold-up for the core.** The core's supply (Pico VSYS and the encoder 5 V) is fed from the rail
    through an ideal diode (LM66100 class, ~$0.30, tens of mV drop), with a bulk capacitor after
    it. Not a Schottky: see the encoder margin under Consequences. A short dip on the rail (an
-   accessory's inrush, a load switch tripping) does not reset the core. The capacitor is sized at
-   layout from the measured dip. As an estimate, riding through about 5 ms at 450 mA with 1 V of
-   droop needs about 2 mF.
+   accessory's inrush, a load switch tripping) does not reset the core. As an
+   estimate, riding through about 5 ms at 450 mA with 1 V of droop needs about 2 mF. **Sized
+   2026-12-10 (owner):** two 1500 µF polymer capacitors, 3.0 mF, which give about 6.7 ms, or
+   5.3 ms at −20 % tolerance. The measured dip decides only whether less is enough.
 2. **Size the 7–16 V buck (N7) for 3 A out.** Use a synchronous buck chip rated for at least 18 V
    in (TPS54302, AP62300 or MP2315 class), with an inductor rated for 3 A or more, set for
    5.1–5.2 V out. The buck's output and USB 5 V are joined by a diode-OR. A 12 V scope battery is
@@ -100,7 +101,8 @@ safer of the two. This replaces ADR 0002's statement that capacity is unknown on
 - The encoders need at least 4.5 V. From a bank under 2 A of load the rail can sag to about
   4.8 V; a Schottky (0.3–0.4 V) would leave about 4.45 V, below that minimum. The ideal diode keeps
   the encoders at about 4.75 V or more. From the 12 V input the rail sits at 5.1–5.2 V.
-- Bench checks before layout: the eFinder's real draw (boot and solving), the rail voltage at each
-  port at 2 A from USB and from 12 V, and the dip when a port turns on.
+- Before the schematic: measure the eFinder's real draw, boot and solving (issue #19).
+- Bench checks on the first assembled boards (issue #21): the rail voltage at each port at 2 A from
+  USB and from 12 V, and the dip when a port turns on.
 - Revisit and add USB PD if measured draw exceeds 3 A, a later accessory needs more, or users
   report brownouts that a 12 V battery does not fix. That would be a board revision.

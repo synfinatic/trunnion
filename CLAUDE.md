@@ -176,6 +176,13 @@ that includes indirect dependencies and vendored or copied code.
 - **File paths in replies:** whenever you mention a file in the workspace to the user, give its
   full absolute path (e.g. `/Users/.../trunnion/docs/PRD.md`), not a path relative to the repo
   or the working directory.
+- **Work for the owner:** anything the human must do (order parts, measure or test hardware,
+  contact a vendor, make a decision) gets a GitHub issue (`gh issue create`), not a ticket in
+  the source tree (e.g. `_bmad-output/**/tickets/`). Docs may link to the issue. Assign every
+  issue to the GitHub milestone that matches its BMad delivery unit: an epic from
+  `tickets.toml` (`E01: Walking skeleton and TinyGo spike`, and so on) or `Hardware track:
+  carrier board and enclosure`. Create the milestone if it doesn't exist yet. The repo is
+  public: keep personal details out of issues.
 - **Bench tests:** N-requirements that need hardware (N1, N4, N10) get repeatable
   scripts or host-side Go tools under `tools/`, not manual procedures.
 

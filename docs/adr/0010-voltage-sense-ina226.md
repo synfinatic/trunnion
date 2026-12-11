@@ -12,9 +12,9 @@
   (≤ 23.4 V clamp at 27 °C) in place of the SMBJ18A, so the INA226's margin grows.
 - Revised 2026-12-08 for ADR 0011: the RP2040 bridge and port C are gone. GP28 is now the Pi
   bay's running input, and the closed bridge-ADC option below has nothing left to reopen.
-- Revised 2026-12-09 (owner): JLCPCB's assembly library has no INA226AIDGSR (C49851), only the
-  INA226AIDGST (C2653870) as a pre-order. The owner chose to pre-order it over switching to the
-  INA219, which the TVS1800 would now allow.
+- Revised 2026-12-09 (owner): the part is the INA226AIDGSR (C49851), bought from stock. An earlier
+  revision that day said JLCPCB's assembly library didn't list it and chose a pre-order of the
+  INA226AIDGST (C2653870). The library does list it, so there is no pre-order.
 
 ## Context
 
@@ -71,11 +71,11 @@ Options considered:
 ## Decision
 
 Fit two INA226s on every board (JLCPCB places them, ADR 0007), each a voltmeter on I2C0 with no
-shunt resistor. The part is the commercial **INA226AIDGST** (VSSOP-10, LCSC C2653870, JLCPCB
-Extended). On 2026-12-09 JLCPCB had none in stock and offered it as a pre-order: 14 minimum,
-$0.6414 each, $8.98 for 14 (owner). Pre-ordered parts left over stay in the owner's JLCPCB parts
-stock for later runs, with no storage fee or time limit (owner). The INA226AIDGSR (C49851) is
-the same die and package on a larger reel, but JLCPCB's assembly library doesn't list it. Not
+shunt resistor. The part is the commercial **INA226AIDGSR** (VSSOP-10, LCSC C49851, JLCPCB
+Extended, Economic and Standard PCBA). On 2026-12-09 JLCPCB's assembly library had 31,525 in
+stock, minimum 1, at $0.664 each, $0.5512 from 10 and $0.4727 from 30 (owner). The INA226AIDGST
+(C2653870) is the same die and package on a smaller reel; JLCPCB had none in stock and offered it
+only as a pre-order. It fits the same footprint if the AIDGSR ever runs out. Not
 the INA226AQDGSRQ1 (C2653835, $5.96 at 1). Nyfea's FINA226M clone (C56445416) is cheaper, but
 its specs are not TI's and it would need its own datasheet check; not chosen.
 
@@ -120,9 +120,9 @@ its specs are not TI's and it would need its own datasheet check; not chosen.
   estimate. A weak bank without PD, or a laptop on USB/DATA running an eFinder, now shows up as a
   reading.
 - No calibration step for builders or users, and no surge-protection parts for the sense inputs.
-- Two INA226AIDGSTs cost $8.98 for the 14-part pre-order: enough for 7 boards, and about
-  $1.28 a board, inside the N9 margin. The pre-order adds JLCPCB's sourcing time to the first
-  build. Check stock again before ordering (ADR 0007).
+- Two INA226AIDGSRs cost about $1.10 a board at 5 boards and $0.95 at 15, inside the N9 margin,
+  plus one $3.07 loading fee an order. They come from stock, so they add no sourcing time. Check
+  stock again before ordering (ADR 0007).
 - I2C0 carries three parts on the board (PD trigger, two INA226s) plus whatever sits on the
   header. A short on the header cable can hang the bus and stop every reading; the firmware must
   time out and recover I2C transfers, not block on them.

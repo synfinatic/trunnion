@@ -1,6 +1,6 @@
 # 0007. Build model: JLCPCB places the SMT parts, the builder fits the rest
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: N9, D8
 - Revised 2026-12-07 for ADR 0010: task to count and cut Extended part types.
@@ -52,8 +52,9 @@ Rejected:
   4. Report the loading-fee cost per board at 5 and 15 boards next to the parts cost, so builders
      see the whole price.
 
-  Target: as few types as the guaranteed specs allow; the owner sets a number once the count
-  is in. If it turns up a Basic or fee-free precision reference, revisit ADR 0010's rail sense
-  (the bridge ADC instead of the second INA226).
+  Target: zero (owner, 2026-12-09). The guaranteed specs make that impossible, so the rule is as
+  few types as they allow. The carrier design v1.2.1 is at 15. If it turns up a Basic or
+  fee-free precision reference, revisit ADR 0010's rail sense (the bridge ADC instead of the
+  second INA226).
 - Part choices no longer need to be hand-solderable, but every placed part must be stocked at
   LCSC. Recheck stock before each order.

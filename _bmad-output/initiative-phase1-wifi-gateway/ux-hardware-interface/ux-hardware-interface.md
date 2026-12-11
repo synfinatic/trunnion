@@ -120,6 +120,28 @@ browsing, filters, list stepping and the hold-and-sweep horizon capture.
       must make the difference obvious.
 - [ ] Display type (D5).
 
+## Status LED patterns
+<!-- decided: owner, 2026-12-10 -->
+
+One red LED (F9), readable with no phone and no handset.
+
+| Pattern | Meaning | Phase |
+| --- | --- | --- |
+| Fast, even blink | Starting, or WiFi is not up | 1 |
+| Slow, even blink | WiFi is up, no client connected | 1 |
+| Steady | Client connected | 1 |
+| Two flashes, pause, repeat | Wrong device in HANDSET or GOTO | With the F12 firmware |
+
+- **Wrong device** means a USB device, such as a USB serial adapter. A handset in GOTO does no harm
+  and does not trigger it.
+- The firmware turns that port's 5 V off. The pattern replaces the others until the CC line shows
+  the device is unplugged.
+- The pattern does not name the port: the observer has just plugged the cable in. If both ports were
+  occupied at power-on, unplug one and see if the flashing stops. The web page names the port.
+- With the LED set to off for a dark site, this pattern still shows, at the dimmest level.
+- Blink rates are set with the firmware. The fault LED is separate and driven by hardware only (ADR
+  0005).
+
 ## Hardware inventory for the pinout
 <!-- open -->
 
@@ -161,4 +183,4 @@ barrel input; it never draws motor current from a port.
 | SkySafari alignment bench checks: (1) does SkySafari also apply its own local offset near the align target, correcting twice; (2) the core's rule for starting a new alignment, since a sync has no such signal; (3) does native Alpaca send site and time as LX200 does | Winston / bench | Before Phase 1.5 alignment work |
 | LX200 vs Alpaca-first (OQ-1): LX200 now serves the eFinder and handset-less alignment | John (PM) | Reweigh OQ-1 |
 | `.skylist` format | Owner | Undocumented; work from real exported files |
-| Wrong-port pattern on the status LED, readable with no phone and no handset (the handset is unpowered when it is the device in the wrong port) | Sally (UX) / owner | Carrier-board design open question 17 |
+| Wrong-port pattern on the status LED | — | **Decided (owner, 2026-12-10):** two flashes, pause, repeat; see [Status LED patterns](#status-led-patterns) |

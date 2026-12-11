@@ -20,7 +20,8 @@ make check     # vet + lint + test
 make help      # everything else
 ```
 
-See [docs/PRD.md](docs/PRD.md) for requirements.
+See [docs/PRD.md](docs/PRD.md) for requirements and [docs/manual.md](docs/manual.md) for the user
+manual.
 
 ## Layout
 
