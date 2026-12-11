@@ -1,6 +1,6 @@
 # 0006. Encoder interface: RJ-45 with Nexus pinout and Schmitt buffers
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: F1, N1, N2, N8, N10, D8
 

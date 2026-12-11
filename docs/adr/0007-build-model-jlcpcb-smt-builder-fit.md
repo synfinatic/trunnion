@@ -1,6 +1,6 @@
 # 0007. Build model: JLCPCB places the SMT parts, the builder fits the rest
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: N9, D8
 - Revised 2026-12-07 for ADR 0010: task to count and cut Extended part types.

@@ -1,6 +1,6 @@
 # 0009. A separate USB-C power port with a fixed 9 V PD request
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-07
 - Requirements: D12, D14, F10, F12, F15, F17, F19, N6, N7, N9, U8
 - Supersedes in part: ADR 0003 (its "no USB PD" and its CC-reading source table). ADR 0003's

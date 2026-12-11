@@ -1,6 +1,6 @@
 # 0004. Pico 2 W soldered by its castellated edge, with plated holes under its USB pads
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: D8, F10, F17, N8, N10
 - Revised 2026-12-10 (owner): hole size, clearance slots for the module's USB shell, and no series

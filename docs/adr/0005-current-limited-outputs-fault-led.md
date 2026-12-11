@@ -1,6 +1,6 @@
 # 0005. Current-limited switch on every power output, plus a hardware fault LED
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: F12, N5, N10, F1, F9
 - Revised 2026-12-08 for ADR 0011: port C's switch is gone and the Pi Zero 2 W bay gets one.

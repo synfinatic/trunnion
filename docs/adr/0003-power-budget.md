@@ -1,6 +1,6 @@
 # 0003. Power budget: 3 A at 5 V, a 3 A buck for more, no USB PD
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 - Requirements: D12, F12, F15, F19, N6, N7, N10, D11
 - Superseded in part by ADR 0009 (2026-12-07): a separate USB-C power port asks for 9 V over USB
