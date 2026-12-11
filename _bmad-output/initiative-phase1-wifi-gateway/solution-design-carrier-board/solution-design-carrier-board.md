@@ -1,7 +1,7 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.6
+version: 1.2.7
 status: final
 created: "2026-12-06"
 updated: "2026-12-10"
@@ -36,7 +36,7 @@ sources:
   - "AOS AO4407A datasheet, Rev 11.1 (2024); AO4407C datasheet, Rev 1.0 (2019, Preliminary)"
   - "USB Power Delivery Specification, Revision 3.3, Version 1.0 (2026-10)"
   - "JLCPCB PCB assembly price guide (updated 2026-10-22) and capabilities page"
-  - "JLCPCB parts API, queried 2026-12-07 to 2026-12-09"
+  - "JLCPCB parts API, queried 2026-12-07 to 2026-12-10"
 decisions:
   - docs/adr/0003-power-budget.md
   - docs/adr/0004-pico-castellated-mount.md
@@ -112,6 +112,15 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.7** (passive sizes, owner 2026-12-10). No block, net, value or GPIO changes:
+
+| Item | v1.2.6 | v1.2.7 | Reason |
+| --- | --- | --- | --- |
+| Resistors and ceramic capacitors | 0402/0603 | 0805 or larger; 0603 as the alternate | Can be probed and reworked by hand (ADR 0007) |
+| Port CC pull-ups (×2) | 39 kΩ, size not set | 39 kΩ, 0603 | Not a Basic part in 0805 |
+| 100 nF capacitors | 0402: 16 V on the 3.3 V and 5 V rails, 50 V on the 9–16 V nets | One 50 V 0805 type, C49678 | One part number everywhere |
+| LEDs | Red 0603 | Red 0805, C84256 | Same rule; still a Basic part |
 
 **What changed in v1.2.6** (open questions 2, 4, 6, 11, 17, 27 and 29, owner 2026-12-10). No block or
 GPIO changes:
@@ -286,6 +295,7 @@ rests on guaranteed datasheet figures, not typical ones.
 | Topic | Decision | Recorded in |
 | --- | --- | --- |
 | Build model | JLCPCB places all SMT; the builder fits the Pico and the through-hole parts | ADR 0007 |
+| Passive and LED size | 0805 or larger by default; 0603 as the alternate, with the reason in the BOM (owner, 2026-12-10) | ADR 0007 |
 | Module mount | Castellated, iron-soldered. Plated holes under TP1/TP2/TP3/TP6; hot plate as fallback; no pogo pins | ADR 0004 |
 | Power port | Separate POWER USB-C with a fixed 9 V PD request; USB/DATA keeps the Pico's USB | ADR 0009 |
 | Source priority | TPS2121 at the buck input, POWER first above about 6.5 V, barrel otherwise | ADR 0009 (implemented here) |
@@ -480,6 +490,7 @@ Port B keeps its enable on GP10 and its fault on GP14 (ADR 0002).
 
 "Ext" and "Basic" are JLCPCB library types. LCSC numbers and stock come from 2026-12-06 to
 2026-12-09 snapshots of jlcpcb.com/parts, the JLCPCB parts API and lcsc.com; prices are at qty 1.
+The 0805 and 0603 passives and the LED were checked on 2026-12-10.
 "Preferred" means Preferred Extended: no loading fee in Economic PCBA. Only the BAT54C is one on
 2026-12-09. Recheck when ordering. "Unverified" means the type or stock wasn't shown. **Who fits
 it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by hand (ADR 0007).
@@ -508,7 +519,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | ESD arrays (J1 data/CC, POWER D±, each port, encoders) | SRV05-4, SOT-23-6 | ST USBLC6-2SC6 | One part per 4-signal group. On ports A and B it guards TX, RX and CC. On POWER it guards the two link lines, rail on `+3V3` | C384887, Ext. Confirm ≤ 5 pF (USB full speed) | JLC |
 | Current-limited switch (×5) | TI TPS2553DDBVR, called TPS2553 in this document; 2.7–6.5 V, 7 V absolute max, ≤ 135 mΩ over temperature | TI TPS2553DBVR (C55266, $0.540) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking. Holds a constant current in overload | C521201, Ext, 13,301, $0.197 | JLC |
 | Port series resistors (×4) | 330 Ω, 0805, on both ports | 220 Ω | Meets ADR 0002 rule 6's 220 Ω minimum on GOTO: a ±12 V RS-232 line puts under 35 mA into the clamp. One value on both ports keeps the two sheet instances identical. 0805 as for the encoders | Basic | JLC |
-| Pi bay series resistors | 1 kΩ ×3 (GP8, GP9, GP28), 100 Ω ×1 (GP17), 0402 | — | ADR 0002 rule 10: limit current into an unpowered Pi. GP17 is 100 Ω because of the Pi's own GPIO3 pull-up (net list, open question 26) | Basic | JLC |
+| Pi bay series resistors | 1 kΩ ×3 (GP8, GP9, GP28), 100 Ω ×1 (GP17), 0805 | — | ADR 0002 rule 10: limit current into an unpowered Pi. GP17 is 100 Ω because of the Pi's own GPIO3 pull-up (net list, open question 26) | C17513 (1 kΩ), C17408 (100 Ω), **Basic** | JLC |
 | Encoder series resistor (×4) | 220 Ω, 0805 | 100 Ω | Limits current into the ESD array from a stray RS-232 cable (±12 V → under 40 mA) and from ESD. 0805 so a strike can't arc across it | Basic | JLC |
 | Encoder pull-up (×4) | 2.7 kΩ ±1 %, 0805 | 2.2 kΩ | Broadcom requires this value on its HEDS-9040/9140 modules, the family US Digital's EM1 replaces; US Digital gives no value for the EM2. ≤ 2.1 mA into an output rated 5 mA. 0805 because a stray −12 V RS-232 line puts about 107 mW in it, over an 0603's 100 mW | C17530, **Basic** | JLC |
 | Encoder buffer (×2) | Nexperia 74LVC2G17GW, SOT-363 | TI SN74LVC2G17DBVR (clone Ioff unverified) | Inputs tolerate 5.5 V even unpowered | C80500, ~$0.05 | JLC |
@@ -517,10 +528,11 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | Keep-alive resistors (×12) | 300 Ω ±1 %, 1206: six in parallel make each 50 Ω load | One 49.9 Ω 2512 per load (Extended) | 100 mA and 0.5 W per load during a pulse, under 0.09 W in each resistor. Takes more board area than two 2512s | C17887, **Basic**, $0.004 | JLC |
 | Keep-alive jumper | 1×2 2.54 mm header + shunt | Solder jumper | Owner: no tools to change it | C492403-class | builder |
 | Fault-LED diodes | BAT54C ×5, SOT-23, one per flag, both anodes tied | BAT54AW ×3 | Schottky drop leaves room for a red LED from 3.3 V. One per flag fits the per-port sheets | C37704, Preferred, 452k, $0.014 | JLC |
-| LEDs (status, fault) | Red 0603 | — | Dark-safe colour | [ASSUMPTION: Basic red 0603] | JLC |
+| LEDs (status, fault) | Red 0805 (NCD0805R1) | KT-0603R (C2286, Basic), 0603 | Dark-safe colour | C84256, **Basic**, $0.013 | JLC |
 | Buttons (×2) | XKB TS-1187A-B-A-B, SMD | Any 3 × 4 mm SMD tact switch | Basic part, stock footprint | C318884, **Basic** | JLC |
 | I2C headers | JST SM04B-SRSS-TB (Qwiic) + 1×4 2.54 mm, both unpopulated | BM04B-SRSS-TB (vertical) | Owner: both | C160404, Ext. Header C492403 | builder (optional) |
-| Passives | 0402/0603 resistors and MLCCs; 1 % on every ILIM, feedback, PR1, CP2, OVLO and VSET resistor | — | Every resistor is a Basic value; odd values are made from two or three in series. 100 nF: 16 V (C1525) on the 3.3 V and 5 V rails, 50 V (C307331) on `VBUS_PWR`, `VIN_BARREL` and `VIN_BUCK` | Basic | JLC |
+| Port CC pull-up (×2) | 39 kΩ ±1 %, 0603 | 33 kΩ + 5.6 kΩ, 0805 in series | 0603 because 39 kΩ isn't a Basic part in 0805 (ADR 0007) | C23153, **Basic** | JLC |
+| Passives | 0805 resistors and MLCCs unless a row here says otherwise; 1 % on every ILIM, feedback, PR1, CP2, OVLO and VSET resistor | 0603, only for the reasons in ADR 0007 | Every resistor is a Basic value; odd values are made from two or three in series. 100 nF: one 50 V X7R type (C49678) on every net. 22 µF: 25 V X5R (C45783). 47 pF: C0G (C14857) | Basic | JLC |
 
 ### Values that fall out of the datasheets
 
@@ -537,8 +549,8 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 
 | Part | Setting | Value | Result | Source |
 | --- | --- | --- | --- | --- |
-| TPS2121 U9 | PR1 divider from IN1 (`VBUS_PWR`) | 33 kΩ over 10 kΩ, 1 % (C4216, C25744) | PR1 above CP2 gives POWER priority: about 6.45 V nominal, 5.97–7.13 V over tolerance (`+3V3` ±5 %, 1 % resistors, 5–40 mV comparator offset). 5.5 V USB loses. A 9 V contract wins: 8.55 V min less ~0.5 V of cable drop at 2 A leaves ~8.05 V. At the TVS1800's 24.7 V worst case PR1 reaches at most 5.83 V, under its 6 V absolute maximum | SLVSEA3F Table 9-3, VOFST |
-| TPS2121 U9 | CP2 divider from `+3V3` | 12 kΩ over 10 kΩ, 1 % (C22790, C25744) | 1.5 V nominal, ≥ 1.41 V: above VREF's 1.10 V maximum, which turns on fast switchover, 5 µs typical (no maximum given; bench check). Until `+3V3` is up, CP2 is low and the threshold is 4.2–4.8 V, so a 5 V bank may run the buck for a moment before the barrel takes over; harmless | SLVSEA3F tFSW, VREF, Table 9-3 |
+| TPS2121 U9 | PR1 divider from IN1 (`VBUS_PWR`) | 33 kΩ over 10 kΩ, 1 % (C17633, C17414) | PR1 above CP2 gives POWER priority: about 6.45 V nominal, 5.97–7.13 V over tolerance (`+3V3` ±5 %, 1 % resistors, 5–40 mV comparator offset). 5.5 V USB loses. A 9 V contract wins: 8.55 V min less ~0.5 V of cable drop at 2 A leaves ~8.05 V. At the TVS1800's 24.7 V worst case PR1 reaches at most 5.83 V, under its 6 V absolute maximum | SLVSEA3F Table 9-3, VOFST |
+| TPS2121 U9 | CP2 divider from `+3V3` | 12 kΩ over 10 kΩ, 1 % (C17444, C17414) | 1.5 V nominal, ≥ 1.41 V: above VREF's 1.10 V maximum, which turns on fast switchover, 5 µs typical (no maximum given; bench check). Until `+3V3` is up, CP2 is low and the threshold is 4.2–4.8 V, so a 5 V bank may run the buck for a moment before the barrel takes over; harmless | SLVSEA3F tFSW, VREF, Table 9-3 |
 | `VIN_BUCK` | Capacitance seen from POWER after the contract | 47 µF ±20 % + 2 × 10 µF + J6's 4.7 µF | ≤ ~86 µF. The rail's and the core's capacitors sit behind U16 and U10, which limit their charging current. Calculated dip below the switchover threshold at a 2 A load: ~0.2 V | USB PD R3.3 cSnkBulkPd: 100 µF max |
 | TPS2121 U9 | OV1, OV2 | to GND | Over-voltage inputs unused | SLVSEA3F |
 | TPS2121 U9 | ILM | 20 kΩ + 10 kΩ = 30 kΩ | 3–4 A less about 0.6 %; covers ~2.45 A from 7 V | SLVSEA3F (ILM = 65.2 / R^0.861 is guaranteed only at table points; the nearest is 29.8 kΩ, 3–4 A) |
@@ -548,7 +560,7 @@ I_OS,max = 22980 / R^0.94 (mA, R in kΩ).
 | LM73100 U16 (POWER 5 V) | OVLO divider from `VBUS_PWR` | 20 kΩ + 20 kΩ over 10 kΩ, 1 % | Opens at 5.82–6.21 V: above vSafe5V's 5.5 V, below the TPS2553's 6.5 V recommended maximum. Closes again at 5.29–5.67 V, so a source at 5.25 V or less always reconnects after a spike | SNOSDC0A, OVLO rising 1.183–1.223 V, falling 1.076–1.116 V |
 | LM73100 U17 (USB/DATA) | OVLO divider from `VBUS_DATA` | same as U16 | Protects the rail from a non-compliant source above 5.82–6.21 V | SNOSDC0A |
 | LM73100 U10 (core) | OVLO | to GND | Ideal diode and soft-start only; 0 V never reaches the cut-off threshold | SNOSDC0A Figure 8-10 ties OVLO to GND the same way |
-| LM73100 U10 | dVdt capacitor | 100 nF 50 V X7R (C14663, Basic) in series with 100 Ω (C22775) | ~60 mA typical into 3.0 mF; ~150 mA worst case with the capacitors at +20 %; ramp up to ~520 ms. Leaves room for the core inside USB PD's 500 mA standby limit | SNOSDC0A §7.3.4.1 (100 Ω advised above 10 nF) |
+| LM73100 U10 | dVdt capacitor | 100 nF 50 V X7R (C49678, Basic) in series with 100 Ω (C17408) | ~60 mA typical into 3.0 mF; ~150 mA worst case with the capacitors at +20 %; ramp up to ~520 ms. Leaves room for the core inside USB PD's 500 mA standby limit | SNOSDC0A §7.3.4.1 (100 Ω advised above 10 nF) |
 | LM73100 U16, U17 | dVdt capacitor | from the datasheet equation at the schematic | Rail ramp within a bank's or laptop's inrush tolerance | SNOSDC0A |
 | HUSB238 U15 | VSET | 4.7 kΩ + 1 kΩ + 330 Ω = 6.03 kΩ | 9 V request | HUSB238 Table 5 (6.04 kΩ = 9 V) |
 | HUSB238 U15 | ISET | 10 kΩ + 510 Ω = 10.51 kΩ | 2 A. Covers the buck's ~1.9 A at 9 V; an 18 W (9 V / 2 A) bank qualifies. The chip skips a 9 V offer below 2 A (such as 9 V / 1.67 A) and the box runs at 5 V (ADR 0009 decision 1) | HUSB238 Table 6 (10.5 kΩ = 2 A); "RDO determination" |
@@ -797,7 +809,13 @@ prevent it.
    one assembly pass covers the board. The bottom holds only test pads and the back of
    through-hole parts. 2 or 4 layers, 1.6 mm thick (rule 12), ≤ 50 boards an order. No part finer than
    0.4 mm pitch and nothing smaller than 0402, or the order moves to Standard PCBA ($1.53 on
-   every part type, $25.56 setup, $8.21 stencil).
+   every part type, $25.56 setup, $8.21 stencil). Our own limit for passives is stricter
+   (ADR 0007):
+   - 0805 or larger by default. Use 0603 where an 0805 would loosen a layout the datasheet asks
+     for, such as a bypass capacitor at its pin or the buck's input loop, or doesn't fit. Note the
+     reason in the BOM.
+   - Keep ceramic capacitors away from board edges and mounting holes, where flexing cracks them.
+     One that must sit at a connector goes parallel to the board edge.
 4. **USB/DATA and POWER at the module's USB end** (ADR 0002 rule 2):
    - J1 "USB/DATA" and J6 "POWER" both sit at the USB end, far enough apart that their labels
      read clearly.
@@ -892,6 +910,8 @@ prevent it.
   - Buttons: `Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A`
   - Packages: `Package_TO_SOT_SMD:SOT-23-6` (TPS2553, TPS54302, SRV05-4), `SOT-23` (AO3400A, BAT54C),
     `SOT-363_SC-70-6` (74LVC2G17GW), `Resistor_SMD:R_1206_3216Metric` (keep-alive),
+    `Resistor_SMD:R_0805_2012Metric`, `Capacitor_SMD:C_0805_2012Metric`,
+    `LED_SMD:LED_0805_2012Metric`, `Resistor_SMD:R_0603_1608Metric` (CC pull-ups),
     `Package_SO:SOIC-8_3.9x4.9mm_P1.27mm` (AO4407A) and `Package_SO:VSSOP-10_3x3mm_P0.5mm`
     (INA226).
   - Symbols: `Analog_ADC:INA226` [ASSUMPTION: name as in KiCad 9; check when drawing].

@@ -6,6 +6,7 @@
 - Revised 2026-12-07 for ADR 0010: task to count and cut Extended part types.
 - Revised 2026-12-08: the loading fee is $3.07 per Extended type in Economic PCBA (was "about
   $3"); the carrier design estimates about 27 types.
+- Revised 2026-12-10: 0805 is the default size for passives and LEDs, 0603 the alternate (owner).
 
 ## Context
 
@@ -21,6 +22,14 @@ Pico.
 - **JLCPCB places every surface-mount part** on the top side in one pass: USB-C sockets, chips,
   passives, buttons and LEDs. Parts are chosen by LCSC stock, preferring Basic parts to keep
   loading fees down.
+- **Resistors, ceramic capacitors and LEDs are 0805 or larger** (owner, 2026-12-10), so a person
+  can probe and rework them by hand. 0603 is the alternate, used only where an 0805 part:
+  - would compromise a layout the chip's datasheet asks for,
+  - doesn't fit, or
+  - isn't a Basic part when the 0603 is.
+
+  Note the reason in the BOM. Nothing smaller than 0603 without the owner's approval. Chips,
+  inductors and polymer capacitors are outside this rule: they are chosen for guaranteed specs.
 - **The builder solders** the Pico 2 W (ADR 0004), the RJ-45, the barrel jack, the keep-alive
   jumper header and, optionally, the I2C headers.
 - Release files for each board revision include the Gerbers, the BOM and the placement (CPL)
@@ -56,5 +65,10 @@ Rejected:
   few types as they allow. The carrier design v1.2.1 is at 15. If it turns up a Basic or
   fee-free precision reference, revisit ADR 0010's rail sense (the bridge ADC instead of the
   second INA226).
-- Part choices no longer need to be hand-solderable, but every placed part must be stocked at
+- 0805 passives take more board area than 0402 (about 5 cm² for 100 parts, an estimate) and cost
+  about $0.30–0.50 more a board (estimate). They add no loading fees: JLCPCB's Basic list covers
+  every value chosen so far except 39 kΩ, which is Basic in 0603 (checked 2026-12-10).
+- Larger ceramic capacitors crack more easily when the board flexes. Keep them away from board
+  edges and mounting holes; one that must sit at a connector goes parallel to the board edge.
+- Chips don't need to be hand-solderable, but every placed part must be stocked at
   LCSC. Recheck stock before each order.
