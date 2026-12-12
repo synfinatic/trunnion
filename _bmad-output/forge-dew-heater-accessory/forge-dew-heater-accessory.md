@@ -17,15 +17,21 @@ status: hardened
   the original Pegasus DewMaster's visual niche (DewMaster2 went the imaging route)
 - It is the kit's 12 V power hub: battery in; heater/fan ports and a feed to the core out (9 V PD
   on USB-C since PRD v0.13); all metered, so battery used and time left cover the whole kit
-- 5 identical ports, each its own MOSFET with PWM, every one rated for a 2" EP strap; any port is a
-  strap or a cooling fan (visual Dobs and SCTs use fans), assigned on the handset
+- Up to 12 heater outputs, each its own MOSFET with PWM, every one rated for a 2" EP strap, and up
+  to 4 separate, cheaper PC-fan headers (3- or 4-pin: GND, +12 V, tach, 25 kHz PWM) for cooling
+  fans (visual Dobs and SCTs use fans). A fan is one speed control and one RPM sensor; the hub
+  raises a stall alert. Replaces "5 identical ports, each a strap or a fan" (owner, 2026-12-12,
+  ADR 0013)
+- One hub per core, on the POWER port only: a user who needs more buys or builds a bigger hub
+  (owner, 2026-12-12)
 - One ambient temperature/humidity sensor; 2 temperature-probe ports (no strap with a built-in
   sensor is on the market)
 - Automatic mode with low/med/high override; pre-heat at power-up
 - Battery: show time left at the current draw; the observer decides
 - No display or controls on the box. The handset is the universal control for every accessory,
-  including channel setup, which needs a self-describing channel model (ASCOM Switch /
-  ObservingConditions semantics) so the handset can draw menus for accessories it wasn't written for
+  including heater and fan setup, which needs self-describing controls and sensors (ASCOM Switch /
+  ObservingConditions semantics; ADR 0013) so the handset can draw menus for accessories it
+  wasn't written for
 - Comes after the handset (Phase 2+); without one it has no way to be configured or to alert
 
 ## Rejected

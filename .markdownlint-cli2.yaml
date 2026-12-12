@@ -24,3 +24,5 @@ ignores:
   - "hardware/LICENSE.md"
   # BMad decision logs: written by memlog.py, one append-only entry per line.
   - "**/.memlog.md"
+  # Party-mode memory: written by party_memory.py, one append-only entry per line.
+  - "_bmad-output/party-mode/memories/**"
