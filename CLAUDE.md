@@ -89,7 +89,8 @@ Before saying work is done: `make fmt` and `make check` clean; `make build` and
 - **One place for hardware facts.** Pin assignments, PIO programs and clock setup
   each live in a single file. No pin numbers in logic code.
 - **Logging.** Leveled, over USB CDC, compiled out of release builds. Never log from
-  the counting path or per-`Q` request.
+  the counting path or per-`Q` request. The accessory-link trace (ADR 0013) is not
+  logging: raw bytes, no formatting, off by default, and it stays in release builds.
 - **Watch the size.** Budgets are in the `Makefile`; don't raise one without asking.
 
 ## Go rules
