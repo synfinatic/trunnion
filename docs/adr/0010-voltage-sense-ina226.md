@@ -10,6 +10,9 @@
   cheaper part.
 - Revised 2026-12-08 with the carrier design v1.1 (owner): the barrel TVS is a TI TVS1800
   (≤ 23.4 V clamp at 27 °C) in place of the SMBJ18A, so the INA226's margin grows.
+- Changed 2026-12-11 by ADR 0012 (owner): battery types with a warning and a cutoff replace the
+  single threshold in decision 5, the core sheds load at the cutoff, and the barrel INA226's ALERT
+  pin now drives the encoder switch's enable.
 - Revised 2026-12-08 for ADR 0011: the RP2040 bridge and port C are gone. GP28 is now the Pi
   bay's running input, and the closed bridge-ADC option below has nothing left to reopen.
 - Revised 2026-12-09 (owner): the part is the INA226AIDGSR (C49851), bought from stock. An earlier
@@ -94,9 +97,9 @@ its specs are not TI's and it would need its own datasheet check; not chosen.
    The PD trigger's address must not clash either. Confirm the strap table in the datasheet.
 5. **Battery warning (F20).** Read the barrel every few seconds, never per `Q` (N4). Show it in the
    web page (F7) and on the console (F10). Warn below a threshold the observer sets for their
-   battery (default 11.8 V for 12 V lead-acid or AGM, *estimate*; LiFePO4 users can lower it or
-   turn it off, since their packs cut off on their own). At 11.8 V the INA226's worst-case error
-   is about ±0.02 V (0.1% gain plus 7.5 mV offset). The core warns; it never turns anything off.
+   battery. At 11.8 V the INA226's worst-case error is about ±0.02 V (0.1% gain plus 7.5 mV
+   offset). *Superseded by ADR 0012:* the observer picks a battery type with a warning and a
+   cutoff voltage, and below the cutoff the core sheds load.
 6. **Barrel detection (F19).** A barrel reading above about 6 V means the barrel is connected. The
    firmware uses that in ADR 0009's source-capacity table instead of assuming it.
 7. **Rail warning (F19).** Read the rail every second or so, never per `Q`. Below about 4.8 V
@@ -130,7 +133,8 @@ its specs are not TI's and it would need its own datasheet check; not chosen.
   default threshold allows for that; it is a warning, not a state-of-charge figure.
 - The rail reading is taken at the board, not at the accessory's end of its cable. The 4.8 V
   threshold allows for the load switch, not for a long or thin cable.
-- The INA226's ALERT pin is not wired: there is no spare GPIO (ADR 0002). The firmware polls.
+- The INA226s' ALERT pins go to no GPIO: there is no spare one (ADR 0002). The firmware polls.
+  Since ADR 0012 the barrel INA226's ALERT drives the encoder switch's enable instead.
 - Bench checks (confirmation, not design decisions): barrel reading from 7 V to 16 V against a
   meter; rail reading from a 9 V PD bank and from a 5 V bank under 2 A of accessory load; no I2C
   address clash with the PD trigger and the header sensors planned so far.

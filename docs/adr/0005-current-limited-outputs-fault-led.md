@@ -8,6 +8,9 @@
 - Revised 2026-12-09 (owner) with the carrier design v1.2.1, to cut cost: the switch is the
   TPS2553DDBVR, the encoder and I2C limit resistors are the Basic values 100 kΩ and 200 kΩ, and
   the fault diodes are BAT54C.
+- Revised 2026-12-11 by ADR 0012: the encoder switch's EN is driven by the barrel INA226's ALERT
+  pin with a 100 kΩ pull-up to `+3V3`, so the firmware can turn the encoders off at the
+  low-battery cutoff.
 
 ## Context
 
@@ -29,7 +32,7 @@ the price; and the TPS2065C, but it has a fixed 1.3 A minimum, which suits the p
 | --- | --- | --- | --- | --- | --- |
 | Ports A, B | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP3, GP10 with 4.7 kΩ pull-down | GP4, GP14 + fault LED |
 | Pi bay 5 V (ADR 0011) | `+5V_RAIL` | 20.0 kΩ | 1.20–1.375 A | GP11 with 4.7 kΩ pull-down | fault LED only |
-| Encoder 5 V | `+5V_CORE` (behind the hold-up, ADR 0003) | 100 kΩ | ≈ 234–303 mA | tied high | fault LED only |
+| Encoder 5 V | `+5V_CORE` (behind the hold-up, ADR 0003) | 100 kΩ | ≈ 234–303 mA | barrel INA226 ALERT, 100 kΩ pull-up to `+3V3` (ADR 0012) | fault LED only |
 | I2C 3.3 V | Pico `+3V3` | 200 kΩ | ≈ 116–158 mA | tied high | fault LED only |
 
 One dim red fault LED is lit by any FAULT flag through a Schottky diode-OR (`+3V3` → resistor → LED

@@ -6,6 +6,7 @@
 - Superseded in part by ADR 0009 (2026-12-07): a separate USB-C power port asks for 9 V over USB
   PD, and the source capacity comes from the PD trigger over I2C, not from CC readings. The
   hold-up, the 3 A buck and the port warnings below still stand.
+- Changed 2026-12-11 by ADR 0012: below the low-battery cutoff the firmware turns the ports off.
 
 ## Context
 
@@ -67,7 +68,8 @@ changes:
 3. **Firmware enables ports one at a time and warns when power may be short (F19).** It adds up a
    fixed budget for each attached device, compares the sum with what the source advertises, and
    warns in the web page (F7) and on the USB console (F10). It never turns a port off for budget
-   reasons. The load switches' own current limits and fault flags still protect against shorts.
+   reasons; only a wrong device (F12) or the low-battery cutoff (F20, ADR 0012) does. The load
+   switches' own current limits and fault flags still protect against shorts.
 
 Budgets used by the warning rule (estimates, replaced by measurements):
 

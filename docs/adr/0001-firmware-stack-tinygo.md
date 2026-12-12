@@ -2,7 +2,9 @@
 
 - Status: accepted
 - Date: 2026-12-04 (spike gates refined 2026-12-07)
-- Requirements: D1, F1, F3, F4, F5, F8, F10, F12, F15, F16, F17, A7, N1, N4, N5, N6, N10
+- Requirements: D1, F1, F3, F4, F5, F8, F10, F12, F15, F16, F17, F20, A7, N1, N4, N5, N6, N10
+- Revised 2026-12-11 by ADR 0012: gate 9 also records the low-power state after a
+  low-battery cutoff.
 
 ## Context
 
@@ -111,6 +113,10 @@ recorded (see Results).
    - Free RAM with WiFi up and 4 clients.
    - Average current at 5 V with the AP idle and with 4 clients (USB power
      meter). E03 sizes the power bank keep-alive (F15) from these numbers.
+   - Low-power state (F20, ADR 0012): power the CYW43 down through
+     `soypat/cyw43439`, run the system clock from the 12 MHz crystal and idle in
+     WFI with the watchdog fed. Record the current at 5 V. This is recorded, not
+     a pass bar: a high figure is a risk for F20, not a reason to leave TinyGo.
    - The `cores` scheduler: if it builds and gate 2's soak passes with the
      alignment benchmark on core 1, rerun gates 3, 5 and 6 under `cores` before
      Phase 2 relies on it. Otherwise record "single core" and move on.

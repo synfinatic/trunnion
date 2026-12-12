@@ -2,10 +2,10 @@
 title: "Trunnion Phase 1: WiFi encoder gateway"
 template: prd
 label: "Initiative PRD"
-version: 1.9.0
+version: 1.10.0
 status: final
 created: "2026-12-04"
-updated: "2026-12-09"
+updated: "2026-12-11"
 sources:
   - docs/PRD.md
   - CLAUDE.md
@@ -85,7 +85,8 @@ The owner set or accepted every band.
 - Phone web UI for status, settings and profile selection (P1 in the source PRD).
 - Firmware updates over USB only (F17).
 - Firmware hooks for later phases: the accessory port interface and pins in the hardware facts,
-  versioned settings schema, and the settings-change notice, which handsets can later subscribe to.
+  versioned settings schema, and the settings-change and low-battery shutdown notices (F20), which
+  handsets can later subscribe to.
   Full port drivers come with the first accessory (Phase 1.5).
 - Accessory port bring-up test (owner, E03): proves the carrier board's ports work before any
   accessory exists.
@@ -165,9 +166,9 @@ The owner set or accepted every band.
 | **Settings record** | Versioned, CRC-checked settings blob (F8, INV-7) | valid, corrupt, migrated | Flash, ring of slots; the highest valid sequence number is current |
 | **Client session** | One connected BBox client, TCP or USB (F3, F4, F10) | connected, idle, timed out, closed | Protocol server, RAM |
 | **Telescope profile** | One named scope: its axis config (counts per rev and direction per axis, F2) plus reserved space for Phase 1.5 structural alignment terms (A4). Up to 4 stored (F16); the user picks the connected scope in the web UI or USB console | stored, active | Settings record |
-| **Device settings** | Settings of the box, not the scope: WiFi, TCP port, LED brightness, keep-alive, active profile | default, user-set | Settings record |
+| **Device settings** | Settings of the box, not the scope: WiFi, TCP port, LED brightness, keep-alive, battery type with its warning and cutoff voltages, active profile | default, user-set | Settings record |
 | **WiFi mode** | How the radio joins a network (F5, F6) | AP only in Phase 1; station and fallback later (F6) | Network service; choice in Device settings |
-| **Device status** | What the LED and web page show (F9) | booting, AP up, client connected, fault | Status service |
+| **Device status** | What the LED and web page show (F9) | booting, AP up, client connected, fault, low-battery cutoff | Status service |
 | **Settings change** | Notice that the configuration changed: the active profile or any saved device setting. Every client session drops on it (owner: one rule for every change, simple and safe); counts are kept, so SkySafari reconnects with its alignment intact. The LED, WiFi and keep-alive re-read their settings. Phase 2 may add other notice kinds | profile switched, device setting saved | Settings store (E02), RAM |
 | **Hardware facts** | Pin assignments (ADR 0002), PIO programs, clocks (D8) | — | One source file per kind |
 | **Accessory port** | One of the two USB-C ports (F12), both TTL serial: A "HANDSET" on UART0, B "GOTO" on a PIO UART (ADR 0011). Each has switched 5 V, CC detect and a fault flag. The Pi bay is the third accessory: UART1, switched 5 V, shutdown and running lines | empty, attached, powered, fault | Port driver, RAM. Phase 1 keeps both ports and the bay unpowered unless a later phase enables them |
@@ -276,6 +277,9 @@ Saved for this epic:
   between scopes.
 - Select the active profile over the USB console as well as the web UI, so a laptop alone can switch
   scopes.
+- Battery type (F20, ADR 0012): lead-acid, LiFePO4, Li-ion or custom, each with editable warning
+  and cutoff voltages; "not set" in a fresh record. The page refuses a warning at or below the
+  cutoff and values outside 7–16 V. The WiFi reset keeps it.
 - Any saved configuration change (profile switch or device setting) drops every connected client;
   counts are kept.
 - Settings survive USB flashing: fixed address at the end of flash, not TinyGo's default data area
@@ -305,6 +309,14 @@ Saved for this epic:
   Needs a carrier board from the hardware track; runs on the bench, not in the field.
 - Power bank keep-alive (F15): we draw so little that a USB power bank may not see us and turn off;
   the device must signal or load USB so the bank stays on and keeps delivering power.
+- Low-battery cutoff (F20, ADR 0012, owner): below the cutoff for about 30 s (*estimate*) while
+  the barrel runs the core, turn the encoders off through the barrel INA226's forced alert, turn
+  the radio off, idle in a low-power state (target under 10 mA, *estimate*) and show the
+  low-battery LED pattern. The Pi and port steps follow with the F12 firmware. A non-blocking state
+  machine keeps the watchdog fed; a failed reading never triggers a cutoff. Recovery needs the
+  battery unplugged and plugged in again, reading above the warning voltage. The shed state is
+  never saved to flash. Bench test scripts under `tools/` on the bench supply: post-cutoff draw,
+  encoders off across a watchdog reset, cutoff on a falling supply but not on a 1 s dip.
 
 ## Deferred decisions and risks
 

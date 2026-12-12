@@ -1,18 +1,19 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.7
+version: 1.2.8
 status: final
 created: "2026-12-06"
-updated: "2026-12-10"
+updated: "2026-12-11"
 parent: initiative-phase1-wifi-gateway
 sources:
-  - "docs/PRD.md (v0.17)"
+  - "docs/PRD.md (v0.18)"
   - docs/adr/0002-pinout-pico2w-carrier.md
   - docs/adr/0003-power-budget.md
   - docs/adr/0007-build-model-jlcpcb-smt-builder-fit.md
   - docs/adr/0009-usb-pd-power-port.md
   - docs/adr/0010-voltage-sense-ina226.md
+  - docs/adr/0012-battery-types-low-battery-cutoff.md
   - docs/adr/0011-pi-bay-and-ttl-goto-port.md
   - docs/reference/serial-pinouts.md
   - _bmad-output/initiative-phase1-wifi-gateway/ux-hardware-interface/ux-hardware-interface.md
@@ -45,6 +46,7 @@ decisions:
   - docs/adr/0007-build-model-jlcpcb-smt-builder-fit.md
   - docs/adr/0009-usb-pd-power-port.md
   - docs/adr/0010-voltage-sense-ina226.md
+  - docs/adr/0012-battery-types-low-battery-cutoff.md
   - docs/adr/0011-pi-bay-and-ttl-goto-port.md
   - "docs/PRD.md v0.14 (D7, D11, D12, D14)"
 ---
@@ -112,6 +114,14 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.8** (low-battery cutoff, ADR 0012, owner 2026-12-11). One net and one
+resistor; no new part number and no GPIO change:
+
+| Item | v1.2.7 | v1.2.8 | Reason |
+| --- | --- | --- | --- |
+| U18 INA226 (barrel) ALERT | Not connected | Net `ENC_EN` to U4 EN | The firmware turns the encoders off at the cutoff with no spare GPIO (F20, ADR 0012) |
+| U4 TPS2553 (encoder) EN | Tied to `+5V_CORE` | `ENC_EN`, 100 kΩ pull-up to `+3V3` | ALERT is open-drain and released at power-on, so the encoders still start on |
 
 **What changed in v1.2.7** (passive sizes, owner 2026-12-10). No block, net, value or GPIO changes:
 
@@ -653,7 +663,7 @@ not fitted at assembly.
 | U18 INA226 (barrel) | VBUS, IN+, IN− | `VIN_BARREL` (all three tied) | Voltage only, no shunt (ADR 0010) |
 | U18 | A1 / A0 | `I2C_SCL` / `I2C_SDA` | 0x4E |
 | U18 | SDA / SCL, VS, GND | I2C0, `+3V3` with 100 nF, `GND` | |
-| U18 | ALERT | NC | No spare GPIO; firmware polls |
+| U18 | ALERT | `ENC_EN` (to U4 EN, 100 kΩ pull-up to `+3V3`) | Forced alert turns the encoders off at the low-battery cutoff (ADR 0012) |
 
 **`power_rails.kicad_sch`**
 
@@ -698,8 +708,8 @@ symbol is drawn [ASSUMPTION: EN/UVLO tied to IN for always-on].
 | 7 | `ALT_A_RAW` | same, U6 A | `ALT_A` | **GP20** (pin 26) |
 | 8 | `GND` | — | — | — |
 
-- **U4 TPS2553 (encoder supply):** IN `+5V_CORE`, OUT `+5V_ENC`, EN tied to `+5V_CORE`, ILIM
-  100 kΩ, FAULT `FLT_ENC` to the fault-LED diode only (no GPIO).
+- **U4 TPS2553 (encoder supply):** IN `+5V_CORE`, OUT `+5V_ENC`, EN on `ENC_EN` (U18 ALERT, 100 kΩ
+  pull-up to `+3V3`, ADR 0012), ILIM 100 kΩ, FAULT `FLT_ENC` to the fault-LED diode only (no GPIO).
 - **`+5V_ENC`:** 22 µF + 100 nF, placed at J2 pins 2 and 6.
 - **U5, U6 74LVC2G17:** VCC `+3V3` with 100 nF.
 - **U7 SRV05-4:** the four raw lines, with its rail pin on `+5V_ENC`.
