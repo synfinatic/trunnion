@@ -131,6 +131,7 @@ One red LED (F9), readable with no phone and no handset.
 | Slow, even blink | WiFi is up, no client connected | 1 |
 | Steady | Client connected | 1 |
 | Two flashes, pause, repeat | Wrong device in HANDSET or GOTO | With the F12 firmware |
+| Three fast flashes, two-second pause, repeat | Low-battery cutoff (F20): ports, Pi bay, encoders and radio are off | With the F20 firmware |
 
 - **Wrong device** means a USB device, such as a USB serial adapter. A handset in GOTO does no harm
   and does not trigger it.
@@ -139,6 +140,10 @@ One red LED (F9), readable with no phone and no handset.
 - The pattern does not name the port: the observer has just plugged the cable in. If both ports were
   occupied at power-on, unplug one and see if the flashing stops. The web page names the port.
 - With the LED set to off for a dark site, this pattern still shows, at the dimmest level.
+- **Low-battery cutoff** (owner, 2026-12-11) replaces every other pattern, including wrong device,
+  and shows at the dimmest level even with the LED set to off. With the radio off, the LED and the
+  USB console are the only signals; a handset shows "shutting down" only until port A goes off. It
+  lasts until the battery is unplugged (ADR 0012).
 - Blink rates are set with the firmware. The fault LED is separate and driven by hardware only (ADR
   0005).
 

@@ -6,6 +6,8 @@
 - Supersedes in part: ADR 0003 (its "no USB PD" and its CC-reading source table). ADR 0003's
   hold-up for the core, 3 A buck and port warnings stay.
 - Changes: ADR 0002 (rules 2, 4, 5, 6 and 7, GP26/GP27, the I2C bus, PIO2).
+- Changed 2026-12-11 by ADR 0012: a battery on the barrel has a low-battery cutoff; with a 9 V
+  PD bank running the core, the battery is only watched.
 - Revised 2026-12-07 for PRD v0.13: the POWER port's D+/D− carry a 3.3 V TTL serial link to
   GP26/GP27, so the D14 power and dew hub can power the core and talk to it over one USB-C cable
   (decision 8). GP26/GP27 are no longer spare.
@@ -209,7 +211,8 @@ inside the N9 margin (*estimate*). Check JLCPCB stock for each part before layou
   the Mac, and the link doesn't depend on WiFi.
 - With a PD bank on POWER and a 12 V battery on the barrel, the bank runs the core and the
   battery is saved for other loads, such as heaters. The core reports the battery's voltage
-  (F20), and takes over from the battery on its own if the bank dies. Someone who wants the
+  (F20) and warns, but never sheds load for it (ADR 0012); the battery takes over on its own if
+  the bank dies, and the cutoff then applies. Someone who wants the
   battery to run the core unplugs the bank.
 - Normal running uses 3 of 12 PIO state machines; with the hub link, 5 (PIO2 transmit and
   receive).
