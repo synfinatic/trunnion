@@ -196,6 +196,20 @@ moderate-to-high light pollution, often near the zenith.
 Near-zenith use matters: alt-az DSC alignment is weakest there, and it is where this user observes
 most. That makes U4 more valuable than it would be for a typical user.
 
+**U4 camera and lens (note, not a requirement).** The reference camera is a ZWO ASI224MC (IMX224,
+4.9 × 3.7 mm, 3.75 µm pixels) with a 25 mm f/1.2–f/1.4 CS-mount lens, the class the eFinder uses
+(Arducam 25 mm f/1.2) and the one PiFinder-class finders use. That gives about 11° × 8° at 31″ per
+pixel, inside the 10–20° field tetra3/Cedar-class solvers like, with 15–30 stars to about mag 7.
+16 mm (17° × 13°) is the wider fallback; 35 mm and longer are too narrow for sparse fields. A
+machine-vision 25 mm with focus lock screws (Computar or Fujinon class) holds focus better than a
+CCTV lens; avoid varifocal zooms. The 224MC takes CS lenses through ZWO's T2-to-CS adapter; a
+C-mount lens needs a 5 mm spacer. Expected exposures are 0.1–0.5 s; reading RAW8 and binning 2×2
+in software (no debayer) recovers most of the Bayer loss and cuts centroiding time on the Pi Zero
+2 W. Frame rate matters little here: the encoders track motion and the camera only corrects
+pointing once the scope stops. An ASI120MM-mini (same pixel size, so same lenses) is not an
+upgrade: its higher read noise offsets its mono gain. A real step up is a low-read-noise mono
+sensor (IMX296, mono IMX462/IMX290), which takes the same lenses.
+
 ## Phased roadmap
 
 Trunnion ships in four steps on one board. Phase 1.5 moves the alignment model onto the device,
