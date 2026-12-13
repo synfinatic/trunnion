@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge report: Trunnion smart handset</title>
+<style>
+  :root { --ink:#2b2118; --paper:#f6efe2; --rule:#d8c9ad; --seal:#9c1f1f; --muted:#6b5a45; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9dfcc; color:var(--ink);
+    font:16px/1.55 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width:880px; margin:32px auto; background:var(--paper); padding:48px 56px;
+    border:1px solid var(--rule); box-shadow:0 2px 18px rgba(60,40,10,.15); }
+  header { display:flex; gap:28px; align-items:center; border-bottom:2px solid var(--ink);
+    padding-bottom:20px; margin-bottom:28px; }
+  header h1 { font-size:28px; margin:0 0 6px; }
+  header p { margin:0; color:var(--muted); }
+  .seal { flex:0 0 150px; transform:rotate(-8deg); }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:2px; color:var(--seal);
+    border-bottom:1px solid var(--rule); padding-bottom:4px; margin:30px 0 12px; }
+  ul, ol { margin:0; padding-left:22px; }
+  li { margin:6px 0; }
+  .promise { font-size:20px; font-style:italic; border-left:4px solid var(--seal);
+    padding:8px 16px; margin:0 0 8px; }
+  .flag { background:#f3dede; border:1px solid #d9a5a5; padding:10px 14px; margin:14px 0; }
+  .why { color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+  .p { border:1px solid var(--rule); padding:10px 12px; background:#fbf6ec; }
+  .p b { display:block; }
+  .p i { color:var(--muted); font-size:14px; }
+  footer { margin-top:32px; color:var(--muted); font-size:13px; border-top:1px solid var(--rule);
+    padding-top:10px; }
+  @media (max-width:640px) { main { padding:24px; } header { flex-direction:column; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg class="seal" viewBox="0 0 200 200" role="img" aria-label="Hardened seal">
+    <defs>
+      <radialGradient id="wax" cx="40%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#c43a3a"/><stop offset=".7" stop-color="#9c1f1f"/>
+        <stop offset="1" stop-color="#6e1212"/>
+      </radialGradient>
+      <path id="ring" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/>
+    </defs>
+    <path fill="url(#wax)" d="M100 8 C122 10 130 4 146 18 C162 30 178 34 184 58 C192 80 198 92
+      190 116 C184 140 186 156 164 172 C146 186 132 196 104 192 C78 196 62 190 44 176
+      C24 162 14 148 10 120 C4 96 8 80 18 60 C28 38 40 26 60 16 C76 8 86 6 100 8 Z"/>
+    <circle cx="100" cy="100" r="76" fill="none" stroke="#f1c9c9" stroke-width="2"
+      opacity=".7"/>
+    <circle cx="100" cy="100" r="54" fill="none" stroke="#f1c9c9" stroke-width="1.5"
+      opacity=".6"/>
+    <text font-family="Georgia,serif" font-size="13" letter-spacing="3" fill="#fbe6e6">
+      <textPath href="#ring">TRUNNION · SMART HANDSET · FORGE ·</textPath></text>
+    <text x="100" y="98" text-anchor="middle" font-family="Georgia,serif" font-size="20"
+      font-weight="bold" fill="#fff4f4" letter-spacing="1">HARDENED</text>
+    <text x="100" y="120" text-anchor="middle" font-family="Georgia,serif" font-size="12"
+      fill="#fbe6e6">2026-12-12</text>
+  </svg>
+  <div>
+    <h1>Smart handset for Trunnion</h1>
+    <p>Optional Phase 2 accessory with its own MCU on port A: full use of the scope with no
+      phone.</p>
+    <p>Outcome: <b>hardened</b>. Brief:
+      <code>_bmad-output/forge-handset/forge-handset.md</code></p>
+  </div>
+</header>
+
+<p class="promise">Align, find, push, and fix the dew, all with gloves on and without losing
+  your place.</p>
+
+<div class="flag"><b>Core board:</b> no change. The handset uses port A as designed, or WiFi.
+  Docking was dropped on 2026-12-13.</div>
+
+<h2>Locked</h2>
+<ul>
+  <li><b>Thin handset.</b> No astronomy data or math; it draws screens from descriptors and the
+    core does the rest. <span class="why">Every controller agrees.</span></li>
+  <li><b>One form, made to hold.</b> On a USB cable or over WiFi; hands-free in a 3D-printed
+    magnetic cradle with a 1/4"-20 insert on a stalk.</li>
+  <li><b>Controls:</b> clicking wheel, BACK, ENTER, MODE. MODE opens a fixed-order popup with
+    the cursor on the last mode, so MODE MODE flips back blind. Modes are tasks, each keeps its
+    place, guidance keeps sounding. <span class="why">The dew fix never costs your DSC
+    place.</span></li>
+  <li><b>Display:</b> deep-red emissive OLED class, very dim minimum, no power-up flash, rated
+    −10 to +40 °C, ≥ 4 × 16 characters, hooded.</li>
+  <li><b>Horizon capture:</b> START/STOP toggle, auto-stop at 360°, preview then save; the core
+    samples the trace.</li>
+  <li><b>Hybrid link:</b> wired from port A, or on an external battery pack over WiFi to the
+    core's AP. Paired by cable, credentials on serial only.</li>
+  <li><b>Power:</b> no charging, diodes OR port A and battery onto VSYS, 3×AA or 1×18650 by
+    bench test, CR2032 GPS backup, no RTC.</li>
+  <li><b>MVP:</b> wired; GPS time and site; on-handset alignment flow; find by number and name;
+    push-to arrows and tone; alerts; core controls from descriptors. Wireless, browse with
+    filters, lists, horizon and session log follow as firmware on the same hardware.</li>
+  <li><b>Cost:</b> handset BOM ceiling $60 with GPS, against Nexus DSC Pro $399.95–439.95 and
+    Argo Navis ~$458 (plus encoders).</li>
+</ul>
+
+<h2>Rejected</h2>
+<ul>
+  <li>Keypad and touch screen: <span class="why">gloves and dew.</span></li>
+  <li>Soft keys in every form: <span class="why">the need is switching modes, and cycling
+    overshoots in the dark.</span></li>
+  <li>Switching by device, a recency-ordered popup: <span class="why">observers think in tasks;
+    reordering breaks muscle memory.</span></li>
+  <li>LED segments, backlit LCD, e-paper: <span class="why">no names; light leaks; slow
+    cold.</span></li>
+  <li>Charging circuit, rechargeable GPS cell, RTC, 4×AA, 2×18650: <span class="why">needless
+    circuits or over VSYS's 5.5 V.</span></li>
+  <li>Docking on the core with pogo pins: <span class="why">a held handset and a docked one
+    want different shapes; a cradle on a stalk gives hands-free without a board change.</span>
+    </li>
+  <li>Dust caps and socket doors: <span class="why">lost in the dark, doors break and trap dew,
+    no DSC covers its jacks.</span></li>
+  <li>Cutting 5 V when no hello arrives: <span class="why">kills the charge-only hint.</span></li>
+</ul>
+
+<h2>Weak points that survived</h2>
+<ul>
+  <li>Wet sockets: no USB-C spec covers condensation and port A has no liquid detection.
+    Accepted as slow corrosion, like the powered RJ jacks on Nexus and Argo.</li>
+  <li>Wireless reopens "cable beats wireless"; star-party interference stands.</li>
+  <li>Current draw is estimated; alkaline AAs at −10 °C may fall short. Bare 18650s can
+    over-discharge.</li>
+  <li>F4 allows only 2 TCP clients. The GPS antenna shares the handset with WiFi.</li>
+</ul>
+
+<h2>ADR candidates</h2>
+<ol>
+  <li>Thin handset with core-sampled horizon</li>
+  <li>Hybrid wireless handset</li>
+  <li>Wheel + BACK + ENTER + MODE control model</li>
+  <li>Horizon toggle replacing hold-and-sweep</li>
+  <li>Handset power architecture</li>
+  <li>On-device alignment in the handset MVP</li>
+  <li>Accessory spec: pairing request and combined hint</li>
+</ol>
+
+<h2>Who pressure-tested it</h2>
+<div class="grid">
+  <div class="p"><b>🎯 Yui</b><i>Kept the session on the observer's job at the
+    eyepiece.</i></div>
+  <div class="p"><b>🚢 Dana</b><i>Cut the MVP to align, find, push; framed the price
+    gap.</i></div>
+  <div class="p"><b>📏 Level</b><i>Kept PiFinder out of the cost comparison; turned dew tests
+    into physics.</i></div>
+  <div class="p"><b>🃏 Wildcard</b><i>Pushed wireless as the headline and the asymmetric home
+    key.</i></div>
+  <div class="p"><b>🌶️ Boundary</b><i>BACK never crosses modes.</i></div>
+  <div class="p"><b>😤 Grumbal</b><i>Wireless is hardware; fixed list order; ship nothing
+    untested.</i></div>
+  <div class="p"><b>🔒 Vex</b><i>Credentials on serial only; physical access is full
+    access.</i></div>
+  <div class="p"><b>Rhea</b><i>Enclosure engineer: cradle, printed straps and
+    hinges.</i></div>
+  <div class="p"><b>Mo</b><i>68-year-old gloved Dob observer: four keys, not six.</i></div>
+</div>
+
+<footer>Forge session 2026-12-12 · Trunnion · GPL-3.0-or-later</footer>
+</main>
+</body>
+</html>
