@@ -1,10 +1,10 @@
 ---
 title: "Trunnion Phase 1 carrier board"
 template: solution-design
-version: 1.2.8
+version: 1.2.9
 status: final
 created: "2026-12-06"
-updated: "2026-12-11"
+updated: "2026-12-13"
 parent: initiative-phase1-wifi-gateway
 sources:
   - "docs/PRD.md (v0.18)"
@@ -114,6 +114,14 @@ and the accessory ports. This design is complete enough to start the KiCad schem
   jumper picks 100 mA or 200 mA. Firmware pulses it only while POWER is attached.
 - **Controls:** two recessed buttons (WiFi reset and BOOTSEL), a status LED, and an unpopulated
   I2C header with both Qwiic and 2.54 mm footprints. The I2C0 pull-ups are fitted on `+3V3`.
+
+**What changed in v1.2.9** (HUSB238 answer, open question 23, owner 2026-12-13). Two Basic
+0 Ω resistors; no GPIO change:
+
+| Item | v1.2.8 | v1.2.9 | Reason |
+| --- | --- | --- | --- |
+| U15 HUSB238 SDA / SCL | Straight to `I2C_SDA` / `I2C_SCL` | Through two 0 Ω 0805 links, nets `PD_SDA` / `PD_SCL` | Hynetek didn't say whether an unpowered HUSB238 loads I2C0. If the bench check shows it does, removing the links frees the bus for U18/U19 and the header. The 9 V request needs no I2C (N5) |
+| U15 D+ / D− | Open, `[ASSUMPTION]` | Open, confirmed by Hynetek | "DPDM can be suspended without affecting PD" |
 
 **What changed in v1.2.8** (low-battery cutoff, ADR 0012, owner 2026-12-11). One net and one
 resistor; no new part number and no GPIO change:
@@ -528,6 +536,7 @@ it:** "JLC" means JLCPCB places it; "builder" means the builder solders it by ha
 | Hold-up capacitors (×2) | 1500 µF ±20 %, 10 V polymer, 10 mm can, 12.5 mm tall at most, 10 mΩ (Yunxing SPT1AM152G12TRVZC) | Two 1000 µF 10 V polymers (C54321570, 1,731): 4.4 ms. No datasheet found, so compare the pads first | 3.0 mF holds the core for ~6.7 ms at 450 mA with 1 V of droop, 5.3 ms at −20 %. Two surface-mount cans cost less than five 470 µF ones, and JLCPCB places them (owner). Polymer keeps its ESR and capacitance at −10 °C (N8). Leakage ≤ 3 mA each | C22395161, Ext, 608, $0.22 each | JLC |
 | ESD arrays (J1 data/CC, POWER D±, each port, encoders) | SRV05-4, SOT-23-6 | ST USBLC6-2SC6 | One part per 4-signal group. On ports A and B it guards TX, RX and CC. On POWER it guards the two link lines, rail on `+3V3` | C384887, Ext. Confirm ≤ 5 pF (USB full speed) | JLC |
 | Current-limited switch (×5) | TI TPS2553DDBVR, called TPS2553 in this document; 2.7–6.5 V, 7 V absolute max, ≤ 135 mΩ over temperature | TI TPS2553DBVR (C55266, $0.540) | Adjustable limit, open-drain FAULT, active-high EN, reverse blocking. Holds a constant current in overload | C521201, Ext, 13,301, $0.197 | JLC |
+| HUSB238 I2C links (×2) | 0 Ω jumper, 0805, between U15 SDA/SCL and `I2C_SDA`/`I2C_SCL` | Direct traces | Lets the builder cut U15 off I2C0 with a soldering iron if its pins load the bus while POWER is unplugged (open question 23). Without them U15 can't report the contract (F19); everything else works | C17477, **Basic** [ASSUMPTION: confirm at order] | JLC |
 | Port series resistors (×4) | 330 Ω, 0805, on both ports | 220 Ω | Meets ADR 0002 rule 6's 220 Ω minimum on GOTO: a ±12 V RS-232 line puts under 35 mA into the clamp. One value on both ports keeps the two sheet instances identical. 0805 as for the encoders | Basic | JLC |
 | Pi bay series resistors | 1 kΩ ×3 (GP8, GP9, GP28), 100 Ω ×1 (GP17), 0805 | — | ADR 0002 rule 10: limit current into an unpowered Pi. GP17 is 100 Ω because of the Pi's own GPIO3 pull-up (net list, open question 26) | C17513 (1 kΩ), C17408 (100 Ω), **Basic** | JLC |
 | Encoder series resistor (×4) | 220 Ω, 0805 | 100 Ω | Limits current into the ESD array from a stray RS-232 cable (±12 V → under 40 mA) and from ESD. 0805 so a strike can't arc across it | Basic | JLC |
@@ -645,9 +654,9 @@ not fitted at assembly.
 | J6 | SBU1/SBU2 | NC | |
 | U15 HUSB238 | VIN | `VBUS_PWR` | Decoupling per datasheet [ASSUMPTION: value at the schematic] |
 | U15 | CC1 / CC2 | `PWR_CC1` / `PWR_CC2` | |
-| U15 | D+ / D− (pins 2/3) | NC, no trace | Owner, 2026-12-08: keeps the trigger off the hub link. Its BC1.2/Apple detection after 1.5 s without PD then sees open pins [ASSUMPTION: harmless; open question 23] |
+| U15 | D+ / D− (pins 2/3) | NC, no trace | Owner, 2026-12-08: keeps the trigger off the hub link. Hynetek (#15): D± may be left open without affecting PD (open question 23) |
 | U15 | VSET / ISET | 4.7 kΩ + 1 kΩ + 330 Ω to GND / 10 kΩ + 510 Ω to GND | 9 V / 2 A, per the values table |
-| U15 | SDA / SCL | `I2C_SDA` / `I2C_SCL` | Address 0x08. Powered from `VBUS_PWR` only, so it answers only while POWER is attached [ASSUMPTION: its SDA/SCL don't load the bus when unpowered; open question 23] |
+| U15 | SDA / SCL | `PD_SDA` / `PD_SCL` → 0 Ω each → `I2C_SDA` / `I2C_SCL` | Address 0x08. Powered from `VBUS_PWR` only, so it answers only while POWER is attached. Hynetek didn't say whether its pins load the bus when unpowered; the 0 Ω links let the builder remove it from I2C0 if the bench check fails (open question 23). Place the links next to U15 |
 | U15 | GATE | NC | Not used: the TPS2121 does the switching |
 | U15 | exposed pad | `GND` | |
 | J1 USB-C "USB/DATA" | A4/A9/B4/B9 VBUS | `VBUS_DATA` | SMF5.0A to GND; 4.7 µF + 100 nF (USB inrush rule: ≤ 10 µF) |
@@ -987,7 +996,7 @@ meter that shows volts and amps, and a thermocouple thermometer with a small K-t
 | Back-feed into a disabled port | ADR 0002, ADR 0005 | Powered hub into a disabled port | No current into `+5V_RAIL`. Record whether FAULT asserts while EN is low |
 | Port enables low from power-up | N5, F19, E9 | Scope `VBUS_PWR` with GP3/GP10/GP11, then with GP22, `+5V_PA`, `+5V_PB` and `+5V_PI`, from plug-in, on each source | No port or Pi 5 V until firmware enables them. On the PD source, no port, Pi or keep-alive current until `VBUS_PWR` has settled at 9 V |
 | PD contract and source read | F19, ADR 0009 decisions 1 and 8 | PD source, then 5 V source, on POWER for > 5 s each; read U15 over I2C | PD source: 9 V contract. 5 V source: 5 V, and U15 reports its Type-C current or default USB power. Both still read after the 1.5 s BC1.2 window, with nothing driven on `PWR_DP`/`PWR_DM` (pins 2/3 open) |
-| I2C0 with POWER detached | F19, F20 | Unplug POWER with barrel or USB/DATA power; scan I2C0 | U18 and U19 answer; U15 doesn't; the bus isn't held low |
+| I2C0 with POWER detached | F19, F20, question 23 | Unplug POWER with barrel or USB/DATA power. DMM on `I2C_SDA` and `I2C_SCL` at idle; scan I2C0 and read U18 and U19 100 times. Plug POWER in and repeat | Both lines idle within 0.1 V of `+3V3`; U18 and U19 answer every read; U15 answers only with POWER in. On a fail, remove the two 0 Ω links at U15, record it on the board, and repeat: U15 then never answers |
 | I2C address map | ADR 0010 | Scan with a 0x40 (HTU21D) and a 0x44 (SHT4x) sensor on the header | 0x08, 0x4E, 0x4F, 0x40, 0x44 all answer; no clash |
 | Over-voltage switch U16 | ADR 0009 | Plug and unplug the PD source on POWER 20 times; scope `VBUS_PWR`, `+5V_RAIL`, `+5V_CORE` | U16 opens as the source goes from 5 V to 9 V; `+5V_RAIL` peak ≤ 6.3 V; `+5V_CORE` ≤ 5.5 V. With USB/DATA also connected, no reset. With 9 V held, U16's OVLO pin reads 1.7–2.0 V (no unexpected pin leakage) |
 | Reconnect after a plug-in spike | F10, N7, ADR 0009 | Hot-plug 20 times each, with no other source: the 5 V source on POWER, then a laptop on USB/DATA. Use a 2 m cable; scope the port's VBUS and `+5V_RAIL` | The board starts every time. If U16 or U17 opens on a spike, it closes again without a replug. Record the VBUS peak and settled voltage |
@@ -1042,7 +1051,7 @@ meter that shows volts and amps, and a thermocouple thermometer with a small K-t
 | 20 | **Closed (owner, 2026-12-09): accepted.** The TVS1800 can reach 24.7 V, over the TPS2121's 24 V, only with a 35 A surge at 125 °C starting from VRWM. The maximum ambient is +40 °C (N8), and a 12 V battery lead rarely delivers such a surge | — | — |
 | 21 | **Closed (owner, 2026-12-09):** keep three LM73100s (~$3.24); no better part found. LM66200/TPS2116 would save ~$1.50 on U10 and U17, but they are 6 V absolute max, below U16's 6.21 V worst-case trip (v1.2.2), and lose U10's soft-start into the hold-up | — | — |
 | 22 | **Closed (owner, 2026-12-09):** USB PD R3.3 allows 100 µF after the contract (cSnkBulkPd), 10 µF at attach, and 500 mA while the voltage rises (iSnkStdby). J6 gets 4.7 µF and `VIN_BUCK` 47 µF + 2 × 10 µF, at most ~86 µF in total. That can't carry the buck for 100 µs, so U9 uses fast switchover (v1.2.5). U10's dVdt and the F19 power-up rule keep the load under 500 mA | — | — |
-| 23 | HUSB238: Hynetek to confirm that D+/D− may be left open, and that SDA/SCL don't load I2C0 when VIN is absent (POWER unplugged). **Answered 2026-12-09 from the Rev 2.0 datasheet:** ISET is 10.5 kΩ for 2 A, and a 9 V PDO below 2 A is skipped for the next lower voltage | Schematic author, Hynetek | Before the schematic |
+| 23 | **Closed (owner, 2026-12-13; [#15](https://github.com/synfinatic/trunnion/issues/15)).** Hynetek: D+/D− "can be suspended without affecting PD", so pins 2/3 stay open. On SDA/SCL with VIN absent they said only that different addresses don't clash, which doesn't answer the question. Handled in v1.2.9: two 0 Ω links between U15 and I2C0, and the "I2C0 with POWER detached" bench check. Earlier, from the Rev 2.0 datasheet: ISET is 10.5 kΩ for 2 A, and a 9 V PDO below 2 A is skipped for the next lower voltage | — | — |
 | 24 | **Closed (owner, 2026-12-08):** ADR 0009 decision 8 now says the HUSB238's D± pins are left unconnected; ADRs 0009/0010 name the TVS1800 in place of the SMBJ18A; ADR 0007 gives the $3.07 Economic PCBA fee | — | — |
 | 25 | ADR 0007 task, **done in v1.2.1:** 15 Extended types with a loading fee among the JLCPCB-placed parts, $9.20 a board at 5 boards and $3.07 at 15. The owner's target is zero, which isn't reachable (2026-12-09), so the rule is as few as the guaranteed specs allow. Still to do: recheck stock at order time | Schematic author | At order time |
 | 26 | **Closed (2026-12-08):** GP17's series resistor is 100 Ω because of the Pi's fixed 1.8 kΩ GPIO3 pull-up (Raspberry Pi docs; R23/R24 on the Zero 2 W schematic). ADR 0002's pin table and rule 10 amended | — | — |
